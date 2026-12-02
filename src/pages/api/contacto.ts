@@ -7,6 +7,7 @@
  * Funciona con y sin JavaScript (sin JS redirige a /gracias).
  */
 import type { APIRoute } from 'astro';
+import { RESEND_API_KEY, CONTACT_TO, CONTACT_FROM } from 'astro:env/server';
 
 export const prerender = false;
 
@@ -45,9 +46,9 @@ export const POST: APIRoute = async ({ request }) => {
   if (!isEmail && !isPhone) return reply(request, 400, { ok: false, error: 'Dejanos un WhatsApp o un email válido.' });
   if (get('acepto') !== 'si') return reply(request, 400, { ok: false, error: 'Para enviarla tenés que aceptar la política de privacidad.' });
 
-  const key = import.meta.env.RESEND_API_KEY;
-  const to = import.meta.env.CONTACT_TO;
-  const from = import.meta.env.CONTACT_FROM || 'Web <onboarding@resend.dev>';
+  const key = RESEND_API_KEY;
+  const to = CONTACT_TO;
+  const from = CONTACT_FROM || 'Web <onboarding@resend.dev>';
   if (!key || !to) {
     if (import.meta.env.DEV) {
       console.info('[contacto] Modo desarrollo: falta RESEND_API_KEY/CONTACT_TO, no se envió el email.');

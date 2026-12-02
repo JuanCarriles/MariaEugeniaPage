@@ -1,0 +1,9 @@
+// Configuración del Worker de Cloudflare.
+// El "name" tiene que coincidir con el nombre del proyecto en el panel de Cloudflare.
+// Astro completa el resto al compilar (punto de entrada, archivos estáticos, etc.).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mariaeugeniapage",
+  "compatibility_date": "2026-04-15",
+  "observability": { "enabled": true }
+}

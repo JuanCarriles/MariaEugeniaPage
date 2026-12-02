@@ -1,6 +1,6 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
-import netlify from '@astrojs/netlify';
+import { defineConfig, envField, sessionDrivers } from 'astro/config';
+import cloudflare from '@astrojs/cloudflare';
 import sitemap from '@astrojs/sitemap';
 import { loadEnv } from 'vite';
 
@@ -9,10 +9,23 @@ const env = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), '');
 export default defineConfig({
   // Dominio definitivo: [confirmar]. Se usa para el sitemap, canonical y Open Graph.
   site: env.SITE_URL || 'https://dramoyano.com.ar',
-  // Todo el sitio es estático (SSG). Solo /api/contacto corre en el servidor (prerender = false).
+  // Todo el sitio es estático (SSG). Solo /api/contacto corre en el servidor (prerender = false),
+  // como un Cloudflare Worker.
   output: 'static',
-  // El adaptador solo hace falta al compilar (en `astro dev` el endpoint corre igual sin él).
-  adapter: process.argv.includes('dev') ? undefined : netlify(),
+  adapter: cloudflare({
+    // Las imágenes se optimizan al compilar (gratis, sin depender de Cloudflare Images).
+    imageService: 'compile',
+  }),
+  // El sitio no usa sesiones: con esto Cloudflare no crea una base KV que no haría falta.
+  session: { driver: sessionDrivers.memory() },
+  env: {
+    // Claves del formulario: se leen al recibir cada consulta (secretos del Worker), no se graban en el código.
+    schema: {
+      RESEND_API_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
+      CONTACT_TO: envField.string({ context: 'server', access: 'secret', optional: true }),
+      CONTACT_FROM: envField.string({ context: 'server', access: 'secret', optional: true }),
+    },
+  },
   trailingSlash: 'never',
   build: { format: 'file' },
   integrations: [

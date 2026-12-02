@@ -12,7 +12,7 @@
     "seed:export": "node scripts/export-seed.mjs"
   },
   "dependencies": {
-    "@astrojs/netlify": "^7.0.13",
+    "@astrojs/cloudflare": "^13.7.0",
     "@astrojs/sitemap": "^3.7.7",
     "@sanity/client": "^8.17.0",
     "@sanity/image-url": "^2.2.0",
@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "typescript": "^6.0.0"
+    "typescript": "^6.0.0",
+    "wrangler": "^4.170.0"
   }
 }
