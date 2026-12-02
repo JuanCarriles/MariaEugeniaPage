@@ -115,7 +115,7 @@ export const siteSettings = defineType({
 
 /** Qué campos usa cada estación (según su página en src/pages). Los demás se ocultan. */
 const USES: Record<string, string[]> = {
-  '/': ['eyebrow', 'heading', 'intro', 'question', 'questionHint', 'options', 'ctaLabel', 'ctaLabelEmpty', 'image'],
+  '/': ['eyebrow', 'heading', 'intro', 'question', 'questionHint', 'options', 'ctaLabel', 'ctaLabelEmpty', 'images'],
   '/te-entiendo': ['heading', 'quotes', 'closing', 'ctaLabel', 'secondaryLink'],
   '/por-donde-empezar': ['heading', 'headingPersonalized', 'intro', 'closing', 'ctaLabel'],
   '/como-trabajo': ['heading', 'scenes', 'ctaLabel', 'secondaryLink'],
@@ -127,6 +127,8 @@ const onlyFor =
   (name: string): ConditionalPropertyCallback =>
   ({ document }) =>
     !USES[String(document?.path ?? '')]?.includes(name);
+
+const withoutOldImage: ConditionalPropertyCallback = ({ document }) => !document?.image;
 
 export const journeyStation = defineType({
   name: 'journeyStation',
@@ -203,7 +205,20 @@ export const journeyStation = defineType({
       hidden: onlyFor('ctaLabelEmpty'),
     }),
     defineField({ name: 'secondaryLink', title: 'Enlace secundario', type: 'link', group: 'contenido', hidden: onlyFor('secondaryLink') }),
-    { ...imageField('image', 'Foto'), group: 'contenido', hidden: onlyFor('image') },
+    defineField({
+      name: 'images',
+      title: 'Fotos del carrusel',
+      type: 'array',
+      group: 'contenido',
+      hidden: onlyFor('images'),
+      description:
+        'Van pasando solas, de a una, cada 6 segundos (en el orden de la lista: arrastrá para cambiarlo). La primera es la que se ve al entrar: que sea el retrato mirando a cámara. Vertical 4:5, mínimo 1600 × 2000 px.',
+      options: { layout: 'grid' },
+      of: [defineArrayMember(imageField('image', 'Foto'))],
+      validation: (r) => r.max(6).warning('Con más de 6 fotos, casi nadie llega a ver las últimas.'),
+    }),
+    // Campo anterior (una sola foto). Se mantiene oculto para no perder lo cargado: el sitio la usa si el carrusel está vacío.
+    { ...imageField('image', 'Foto (anterior)'), group: 'contenido', hidden: withoutOldImage },
     defineField({
       name: 'path',
       title: 'Dirección',

@@ -90,6 +90,8 @@ export interface Station extends IslandInput {
   secondaryLink?: { label: string; path: string };
   scenes: Scene[];
   image?: Img;
+  /** Carrusel del hero. Si está vacío y hay una foto suelta (campo anterior), queda esa sola. */
+  images: Img[];
   seo: Seo;
 }
 export interface Location {
@@ -242,7 +244,9 @@ function resolve(docs: Raw[], assets: Map<string, Raw>): Content {
     scenes: (j.scenes ?? []).map((sc: any) => ({
       anchor: sc.anchor, label: sc.label ?? sc.heading, heading: sc.heading ?? '', text: sc.text ?? '', ctaLabel: sc.ctaLabel, image: img(sc.image),
     })),
-    image: img(j.image), seo: seo(j.seo),
+    image: img(j.image),
+    images: ((j.images?.length ? j.images : [j.image]) as any[]).map(img).filter(Boolean) as Img[],
+    seo: seo(j.seo),
   }));
   const stations = islands.filter((i) => i.kind === 'station').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 

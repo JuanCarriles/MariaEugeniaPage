@@ -5,6 +5,7 @@
 import { getData, getSymptoms, setSymptoms, getVisited, getLast, MAX_SYMPTOMS } from './state';
 import { journeyMessage, rankTreatments, waLink } from '../lib/whatsapp';
 import { track } from './track';
+import { initCarousel } from './carousel';
 
 /* ───────── Selección actual ───────── */
 export function chosen() {
@@ -284,6 +285,7 @@ export function initPage() {
   fitOrbs();
   document.fonts?.ready.then(fitOrbs);
   initHero();
+  initCarousel();
   initVoices();
   initRecommend();
   initMessage();

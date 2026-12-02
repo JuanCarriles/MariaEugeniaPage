@@ -13,18 +13,80 @@ const options = st.options.length
 const next = c.stations[1];
 // pelotitas flotantes: los tratamientos, en el orden de Sanity (los destacados, más grandes)
 const orbs = c.treatments.slice(0, 4);
+
+// Carrusel de fotos. Mientras no haya fotos cargadas, pasan marcadores con la foto que falta en cada lugar.
+const PENDING = [
+  {
+    need: 'Retrato de la Dra. mirando a cámara, sonriendo, plano medio, recortada sin fondo como en sus placas de Instagram. Vertical 4:5, mínimo 1600×2000 px.',
+    short: 'Foto pendiente · retrato',
+    tone: 'orquidea',
+  },
+  {
+    need: 'La Dra. en el consultorio, conversando con una paciente (de espaldas o fuera de foco), luz natural. Vertical 4:5, mínimo 1600×2000 px.',
+    short: 'Foto pendiente · en consulta',
+    tone: 'agua',
+  },
+  {
+    need: 'La Dra. sonriendo, de cuerpo medio, con plantas medicinales o el mar suave detrás. Sin agujas ni estetoscopio. Vertical 4:5, mínimo 1600×2000 px.',
+    short: 'Foto pendiente · cercana',
+    tone: 'nube',
+  },
+] as const;
+const slides = st.images.length
+  ? st.images.map((image) => ({ image, need: image.alt, short: undefined, tone: 'orquidea' as const }))
+  : PENDING.map((p) => ({ image: undefined, ...p }));
+const SLIDE_SECONDS = 6;
 ---
 <Station path="/">
   <div class="stage hero">
     <div class="hero-photo">
-      <Media
-        image={st.image}
-        need="Retrato de la Dra. mirando a cámara, sonriendo, plano medio, recortada sin fondo como en sus placas de Instagram. Vertical 4:5, mínimo 1600×2000 px."
-        ratio="4 / 5"
-        priority
-        sizes="(min-width: 48rem) 34vw, 72px"
-        short="Foto pendiente · retrato 4:5"
-      />
+      <section
+        class="carousel"
+        data-carousel
+        data-interval={SLIDE_SECONDS * 1000}
+        aria-roledescription="carrusel"
+        aria-label={`Fotos de ${c.settings.firstName || 'la doctora'}`}
+      >
+        <div class="slides">
+          {slides.map((sl, i) => (
+            <div
+              class:list={['slide', { 'is-on': i === 0 }]}
+              data-slide
+              role="group"
+              aria-roledescription="foto"
+              aria-label={`${i + 1} de ${slides.length}`}
+              aria-hidden={i === 0 ? undefined : 'true'}
+            >
+              <Media
+                image={sl.image}
+                need={sl.need}
+                tone={sl.tone}
+                short={sl.short}
+                ratio="4 / 5"
+                priority={i === 0}
+                sizes="(min-width: 48rem) 34vw, (max-height: 560px) 220px, 132px"
+              />
+            </div>
+          ))}
+        </div>
+        {slides.length > 1 && (
+          <div class="car-ctrl">
+            <button type="button" class="car-toggle" data-car-toggle aria-label="Pausar las fotos" aria-pressed="false">
+              <Icon name="pause" size={16} class="i-pause" />
+              <Icon name="play" size={16} class="i-play" />
+            </button>
+            {slides.map((_, i) => (
+              <button
+                type="button"
+                class="car-dot"
+                data-car-dot={i}
+                aria-label={`Ver foto ${i + 1} de ${slides.length}`}
+                aria-current={i === 0 ? 'true' : undefined}
+              />
+            ))}
+          </div>
+        )}
+      </section>
       <span class="tag hero-tag">{c.settings.yearsOfExperience} años acompañando mujeres</span>
     </div>
 
@@ -108,11 +170,52 @@ const orbs = c.treatments.slice(0, 4);
     position: relative;
     align-self: center;
   }
-  .hero-photo :global(.photo-slot),
-  .hero-photo :global(.photo) {
+  /* ── Carrusel: el marco (forma, borde, sombra) es del contenedor; las fotos se funden adentro ── */
+  .carousel {
+    position: relative;
+  }
+  .slides {
+    display: grid;
+    overflow: hidden;
     border-radius: 50%;
+    border: var(--sticker-border);
     border-width: 3px;
-    aspect-ratio: 1 !important;
+    box-shadow: var(--sh-sticker);
+    aspect-ratio: 1;
+    background: var(--nube);
+    isolation: isolate;
+  }
+  .slide {
+    grid-area: 1 / 1;
+    min-height: 0;
+    opacity: 0;
+    transition: opacity 1.1s ease;
+  }
+  .slide.is-on {
+    opacity: 1;
+    z-index: 1;
+  }
+  .slide :global(picture) {
+    display: block;
+    height: 100%;
+  }
+  .slide :global(.photo),
+  .slide :global(.photo-slot) {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto !important;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    transform: scale(1.06);
+    transition: transform calc(var(--car-interval, 6s) + 1.2s) linear;
+  }
+  .slide.is-on :global(.photo),
+  .slide.is-on :global(.photo-slot) {
+    transform: none;
+  }
+  .car-ctrl {
+    display: none;
   }
   .hero-photo :global(figcaption),
   .hero-tag {
@@ -231,12 +334,14 @@ const orbs = c.treatments.slice(0, 4);
       justify-self: center;
       width: min(100%, calc(var(--stage-h) * 0.66));
     }
-    .hero-photo :global(.photo-slot),
-    .hero-photo :global(.photo) {
+    .slides {
       border-radius: var(--r-blob);
       border-width: 6px;
-      aspect-ratio: 4 / 5 !important;
+      aspect-ratio: 4 / 5;
       rotate: 2deg;
+    }
+    .car-ctrl {
+      display: flex;
     }
     .hero-photo :global(figcaption),
     .hero-tag {
@@ -278,10 +383,13 @@ const orbs = c.treatments.slice(0, 4);
     .hero-photo {
       width: clamp(90px, min(24vw, calc(var(--stage-h) * 0.62)), 220px);
     }
-    .hero-photo :global(.photo-slot),
-    .hero-photo :global(.photo) {
+    .slides {
       border-radius: var(--r-blob);
-      aspect-ratio: 4 / 5 !important;
+      aspect-ratio: 4 / 5;
+    }
+    .car-ctrl {
+      display: flex;
+      --dot: 9px;
     }
     .hero-hello {
       display: inline;
@@ -409,6 +517,79 @@ const orbs = c.treatments.slice(0, 4);
   @media (prefers-reduced-motion: reduce) {
     .orb {
       animation: none;
+    }
+  }
+
+  /* Controles del carrusel: una pastilla sobre el borde de abajo de la foto (no suma alto al hero) */
+  .car-ctrl {
+    --dot: 10px;
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: 0;
+    translate: -50% 45%;
+    align-items: center;
+    gap: 2px;
+    padding: 3px 6px 3px 3px;
+    border-radius: 999px;
+    background: var(--papel);
+    box-shadow: var(--sh-pill);
+  }
+  .car-ctrl button {
+    display: grid;
+    place-items: center;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--profunda);
+    cursor: pointer;
+    border-radius: 999px;
+  }
+  .car-toggle {
+    width: 28px;
+    height: 28px;
+  }
+  .car-toggle:hover {
+    background: var(--agua);
+  }
+  .car-toggle :global(.i-play),
+  .car-toggle[aria-pressed='true'] :global(.i-pause) {
+    display: none;
+  }
+  .car-toggle[aria-pressed='true'] :global(.i-play) {
+    display: block;
+  }
+  /* el área táctil es de 24 px aunque el punto se vea chico */
+  .car-dot {
+    width: 24px;
+    height: 24px;
+  }
+  .car-dot::before {
+    content: '';
+    width: var(--dot);
+    height: var(--dot);
+    border-radius: 999px;
+    background: var(--orquidea);
+    transition: width 0.3s ease, background-color 0.3s ease;
+  }
+  .car-dot:hover::before {
+    background: var(--laguna);
+  }
+  .car-dot[aria-current='true']::before {
+    width: calc(var(--dot) * 2.2);
+    background: var(--profunda);
+  }
+  .car-dot[aria-current='true'] {
+    width: calc(var(--dot) * 2.2 + 10px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .slide {
+      transition-duration: 0.2s;
+    }
+    .slide :global(.photo),
+    .slide :global(.photo-slot) {
+      transform: none;
+      transition: none;
     }
   }
 
