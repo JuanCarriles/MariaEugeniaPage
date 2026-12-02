@@ -1,6 +1,7 @@
 ---
 /**
- * Indicador de recorrido, siempre visible: volver, mini hilo con las estaciones, "n de 7" y mapa.
+ * Indicador de recorrido, siempre visible: volver (con el nombre de la estación anterior), mini hilo con
+ * las estaciones (cada punto muestra su nombre), "n de 7", seguir (con el nombre de la siguiente) y mapa.
  * En páginas de profundidad: volver al recorrido + dónde estás. En el mapa: cerrar mapa.
  */
 import Icon from './Icon.astro';
@@ -16,6 +17,7 @@ interface Props {
 const { stations, current, mode, parent, crumb } = Astro.props;
 const idx = current && mode === 'station' ? stations.findIndex((s) => s.id === current.id) : -1;
 const prev = idx > 0 ? stations[idx - 1] : undefined;
+const next = idx >= 0 && idx < stations.length - 1 ? stations[idx + 1] : undefined;
 const backHref = mode === 'station' ? prev?.path : mode === 'page' ? (parent?.path ?? '/') : '/';
 const backLabel =
   mode === 'station' ? (prev ? `Volver a ${prev.title}` : '') : mode === 'page' ? 'Volver al recorrido' : 'Cerrar mapa';
@@ -33,6 +35,7 @@ const lastScene = (s?: Station) => (s && s.scenes.length ? `#${s.scenes[s.scenes
       >
         <Icon name={mode === 'map' ? 'close' : 'back'} />
         <span class="ind-back-label" aria-hidden="true">{mode === 'station' ? prev?.title : mode === 'page' ? 'Recorrido' : 'Cerrar'}</span>
+        {mode === 'station' && <span class="ind-tip" aria-hidden="true">Volver a {prev?.title}</span>}
       </a>
     ) : (
       <span class="ind-btn ind-back is-empty" aria-hidden="true"></span>
@@ -47,7 +50,7 @@ const lastScene = (s?: Station) => (s && s.scenes.length ? `#${s.scenes[s.scenes
             data-island={s.id}
             aria-current={i === idx ? 'step' : undefined}
           >
-            <span class="sr-only">{`${i + 1}. ${s.title}`}</span>
+            <span class="ind-tip">{`${i + 1}. ${s.title}`}</span>
           </a>
         </li>
       ))}
@@ -66,10 +69,21 @@ const lastScene = (s?: Station) => (s && s.scenes.length ? `#${s.scenes[s.scenes
       )}
     </p>
 
+    {mode === 'station' && (next ? (
+      <a class="ind-btn ind-next" href={next.path} aria-label={`Seguir a ${next.title}`} aria-keyshortcuts="ArrowRight">
+        <span class="ind-next-label" aria-hidden="true"><span class="ind-next-pre">Sigue:</span> {next.title}</span>
+        <Icon name="arrow" />
+        <span class="ind-tip" aria-hidden="true">Seguir a {next.title}</span>
+      </a>
+    ) : (
+      <span class="ind-btn is-empty" aria-hidden="true"></span>
+    ))}
+
     {mode !== 'map' && (
       <a class="ind-btn ind-map" href="/mapa" aria-keyshortcuts="M">
         <Icon name="map" />
         <span class="ind-map-label">Mapa</span>
+        <span class="ind-tip" aria-hidden="true">Ver todas las estaciones</span>
       </a>
     )}
   </nav>
@@ -78,9 +92,11 @@ const lastScene = (s?: Station) => (s && s.scenes.length ? `#${s.scenes[s.scenes
 <style>
   .indicator-wrap {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     place-items: center;
     padding: 0 var(--sp-3) 8px;
     pointer-events: none;
+    overflow-x: clip; /* las etiquetas flotantes nunca generan scroll horizontal */
   }
   .indicator {
     --ink: var(--ciruela);
@@ -115,15 +131,115 @@ const lastScene = (s?: Station) => (s && s.scenes.length ? `#${s.scenes[s.scenes
     font-weight: 600;
     white-space: nowrap;
   }
+  .ind-btn {
+    position: relative;
+  }
   .ind-btn:hover {
     background: var(--nube);
+  }
+  .ind-next {
+    background: var(--profunda);
+    color: var(--papel);
+    padding-inline: 12px 10px;
+  }
+  .ind-next:hover {
+    background: var(--ciruela);
+  }
+  .ind-next-pre {
+    font-weight: 400;
+    opacity: 0.85;
+  }
+  .ind-next-label {
+    max-width: 22ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Etiqueta flotante: a dónde lleva cada cosa (al pasar el mouse o con el foco del teclado) */
+  .ind-tip {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    z-index: 2;
+    translate: -50% 4px;
+    padding: 0.3em 0.75em;
+    border-radius: var(--r-pill);
+    background: var(--ciruela);
+    color: var(--papel);
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      translate var(--dur-fast) var(--ease-out);
+  }
+  .ind-tip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: 10px;
+    height: 6px;
+    translate: -50% 0;
+    background: inherit;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+  :is(.ind-btn, .ind-dot):hover > .ind-tip,
+  :is(.ind-btn, .ind-dot):focus-visible > .ind-tip {
+    opacity: 1;
+    translate: -50% 0;
+  }
+  /* los botones con el nombre visible no repiten la etiqueta */
+  @media (min-width: 48rem) {
+    .ind-back > .ind-tip,
+    .ind-next > .ind-tip {
+      display: none;
+    }
+  }
+  /* botones del borde derecho: la etiqueta se alinea a la derecha para no salirse de la pantalla */
+  :is(.ind-next, .ind-map) > .ind-tip {
+    left: auto;
+    right: 0;
+    translate: 0 4px;
+  }
+  :is(.ind-next, .ind-map) > .ind-tip::after {
+    left: auto;
+    right: 14px;
+    translate: 0 0;
+  }
+  :is(.ind-next, .ind-map):is(:hover, :focus-visible) > .ind-tip {
+    translate: 0 0;
+  }
+  .ind-back > .ind-tip {
+    left: 0;
+    translate: 0 4px;
+  }
+  .ind-back > .ind-tip::after {
+    left: 18px;
+  }
+  .ind-back:is(:hover, :focus-visible) > .ind-tip {
+    translate: 0 0;
+  }
+  .ind-dots li:first-child .ind-tip {
+    left: 0;
+    translate: -12px 4px;
+  }
+  .ind-dots li:first-child .ind-dot:is(:hover, :focus-visible) .ind-tip {
+    translate: -12px 0;
+  }
+  .ind-dots li:first-child .ind-tip::after {
+    left: 24px;
   }
   .ind-btn svg {
     width: 22px;
     height: 22px;
     flex: none;
   }
-  .ind-back.is-empty {
+  .ind-btn.is-empty {
     visibility: hidden;
   }
   .ind-back-label {
@@ -208,13 +324,35 @@ const lastScene = (s?: Station) => (s && s.scenes.length ? `#${s.scenes[s.scenes
     padding-inline: 1px;
   }
 
+  /* Celular: sin espacio para los nombres de los botones; se muestra dónde estás y los botones
+     anterior/siguiente llevan flecha. Los puntos sin nombre no dicen nada, así que se ocultan. */
   @media (max-width: 47.99rem) {
     .ind-back-label,
-    .ind-map-label {
+    .ind-map-label,
+    .ind-next-label {
       display: none;
     }
-    .indicator[data-mode='station'] .ind-name {
+    .ind-next {
+      padding-inline: 8px;
+    }
+    .indicator[data-mode='station'] .ind-dots {
       display: none;
+    }
+    .indicator[data-mode='station'] .ind-status {
+      flex: 1;
+      justify-content: center;
+      padding-inline: 4px;
+    }
+    .indicator[data-mode='station'] .ind-name {
+      max-width: none;
+      min-width: 0;
+      flex: 0 1 auto;
+    }
+    .ind-btn {
+      flex: none;
+    }
+    .indicator {
+      width: min(100%, 26rem);
     }
   }
   @media (max-width: 22rem) {

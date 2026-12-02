@@ -176,7 +176,7 @@ const icons: Record<string, 'suero' | 'hoja' | 'ola' | 'escudo'> = {
       display: block;
     }
     .cards[data-mode='personal'] {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   @media (min-width: 64rem) and (min-height: 700px) {

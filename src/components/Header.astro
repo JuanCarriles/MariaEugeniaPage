@@ -11,6 +11,10 @@ const surname = settings.name.split(' ').slice(-1)[0];
 ---
 <header class="site-header">
   <a class="brand" href="/" aria-label={`${settings.name}, ${settings.license}. Ir al inicio`}>
+    <picture class="brand-logo">
+      <source srcset="/img/logo-112.webp" type="image/webp" />
+      <img src="/img/logo-112.png" alt="" width="56" height="56" decoding="async" />
+    </picture>
     <span class="brand-name"><span class="full">{settings.name}</span><span class="short">Dra. {surname}</span></span>
     <span class="brand-mp">{settings.license}</span>
   </a>
@@ -23,11 +27,29 @@ const surname = settings.name.split(' ').slice(-1)[0];
     rel="noopener"
   >
     <Icon name="chat" />
-    <span class="wa-long">Escribime por WhatsApp</span><span class="wa-short">WhatsApp</span>
+    <span class="wa-long">Pedir turno por WhatsApp</span><span class="wa-short">Pedir turno</span>
   </a>
 </header>
 
 <style>
+  .site-header :global(.brand) {
+    align-items: center;
+  }
+  .brand-logo {
+    flex: none;
+    align-self: center;
+    display: block;
+    width: clamp(34px, calc(var(--header-h) - 14px), 50px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 2px var(--papel),
+      var(--sh-pill);
+  }
+  .brand-logo img {
+    width: 100%;
+    height: 100%;
+  }
   .wa-short {
     display: none;
   }
@@ -37,6 +59,16 @@ const surname = settings.name.split(' ').slice(-1)[0];
     }
     .wa-short {
       display: inline;
+    }
+  }
+  /* celulares angostos: la matrícula sigue visible al pie de cada estación */
+  .btn-wa {
+    white-space: nowrap;
+    flex: none;
+  }
+  @media (max-width: 30rem) {
+    .site-header :global(.brand-mp) {
+      display: none;
     }
   }
   @media (max-height: 560px) {

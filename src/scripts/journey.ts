@@ -77,13 +77,13 @@ function initVoices() {
   const intro = document.querySelector<HTMLElement>('[data-voices-yours]');
   if (!sel.length) return;
   const generic = [...list.querySelectorAll('li')];
-  const existing = new Set(generic.map((li) => li.textContent?.trim().replace(/^"|"$/g, '')));
+  const existing = new Set(generic.map((li) => li.textContent?.trim().replace(/^“|”$/g, '')));
   sel
     .slice()
     .reverse()
     .forEach((s) => {
       // si la frase ya está entre las genéricas, se resalta en lugar de repetirse
-      const twin = generic.find((li) => li.textContent?.includes(s.phrase.replace(/\s*\[.*?\]\s*/g, '')));
+      const twin = generic.find((li) => li.textContent?.includes(s.phrase));
       if (twin) {
         twin.querySelector('.voice')?.classList.add('is-yours');
         list.prepend(twin);
@@ -92,10 +92,10 @@ function initVoices() {
       if (existing.has(s.phrase)) return;
       const li = document.createElement('li');
       li.className = 'voice-item';
-      const q = document.createElement('q');
-      q.className = 'voice is-yours';
-      q.textContent = s.phrase;
-      li.append(q);
+      const p = document.createElement('p');
+      p.className = 'voice is-yours';
+      p.textContent = `“${s.phrase}”`;
+      li.append(p);
       list.prepend(li);
     });
   [...list.children].forEach((li, i) => (li as HTMLElement).style.setProperty('--i', String(i)));
@@ -246,8 +246,43 @@ function initScenes() {
   show(idx, 0);
 }
 
+/* ───────── 1 · Pelotitas del hero: nunca tapan el contenido ───────── */
+function fitOrbs() {
+  const list = document.querySelector<HTMLElement>('[data-orbs]');
+  const hero = list?.parentElement;
+  const main = document.querySelector<HTMLElement>('main');
+  if (!list || !hero || !main) return;
+  // medidas de diseño (offset*): no las afectan las animaciones de entrada ni el flotar
+  const M = 8; // aire alrededor de cada pelotita (incluye lo que se mueve al flotar)
+  const visibleH = main.clientHeight - hero.offsetTop;
+  const blocks = [...hero.children]
+    .filter((el): el is HTMLElement => el !== list && (el as HTMLElement).offsetParent !== null)
+    .map((el) => ({ l: el.offsetLeft, t: el.offsetTop, r: el.offsetLeft + el.offsetWidth, b: el.offsetTop + el.offsetHeight }));
+  const slots = [...list.querySelectorAll<HTMLElement>('.orb-slot')];
+  const offGroups = new Set<string>();
+  const group = (el: HTMLElement) => getComputedStyle(el).getPropertyValue('--orb-group').trim();
+  slots.forEach((slot) => {
+    slot.classList.remove('is-off');
+    if (slot.offsetParent === null) return;
+    const o = { l: slot.offsetLeft - M, t: slot.offsetTop - M, r: slot.offsetLeft + slot.offsetWidth + M, b: slot.offsetTop + slot.offsetHeight + M };
+    // las de los márgenes quedan fuera de la caja del hero, pero tienen que entrar en la pantalla
+    const outside = o.l < -hero.offsetLeft || o.r > main.clientWidth - hero.offsetLeft || o.t < 0 || o.b > visibleH;
+    const covers = blocks.some((k) => o.l < k.r && o.r > k.l && o.t < k.b && o.b > k.t);
+    if (outside || covers) offGroups.add(group(slot));
+  });
+  // se ocultan por grupo (el par de arriba, el de abajo o todas), para que nunca quede una sola
+  slots.forEach((slot) => slot.classList.toggle('is-off', offGroups.has(group(slot))));
+}
+let orbFrame = 0;
+addEventListener('resize', () => {
+  cancelAnimationFrame(orbFrame);
+  orbFrame = requestAnimationFrame(fitOrbs);
+});
+
 /* ───────── Por página ───────── */
 export function initPage() {
+  fitOrbs();
+  document.fonts?.ready.then(fitOrbs);
   initHero();
   initVoices();
   initRecommend();

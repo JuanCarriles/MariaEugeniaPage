@@ -1,6 +1,8 @@
 ---
 import Station from '../layouts/Station.astro';
 import Media from '../components/Media.astro';
+import Icon from '../components/Icon.astro';
+import { waLink } from '../lib/whatsapp';
 import { getContent } from '../lib/content';
 
 const c = await getContent();
@@ -9,6 +11,8 @@ const options = st.options.length
   ? st.options.map((o) => c.symptoms.find((s) => s.slug === o.symptom)).filter((s) => !!s)
   : c.symptoms;
 const next = c.stations[1];
+// pelotitas flotantes: los tratamientos, en el orden de Sanity (los destacados, más grandes)
+const orbs = c.treatments.slice(0, 4);
 ---
 <Station path="/">
   <div class="stage hero">
@@ -56,12 +60,34 @@ const next = c.stations[1];
       >
         <span data-label>{st.ctaLabelEmpty}</span>
       </a>
+      <a
+        class="btn btn-lg btn-turno"
+        href={waLink(c.settings.whatsappNumber, c.settings.whatsappDefault)}
+        data-wa="journey"
+        data-track="hero-turno"
+        target="_blank"
+        rel="noopener"
+      >
+        <Icon name="chat" />
+        <span>Pedir turno</span>
+      </a>
     </div>
+
+    <ul class="orbs" role="list" aria-label="Tratamientos" data-orbs>
+      {orbs.map((t, i) => (
+        <li class:list={['orb-slot', `orb-${i + 1}`, { 'is-featured': t.featured }]}>
+          <a class="orb" href={`/tratamientos/${t.slug}`} aria-label={`Tratamiento: ${t.title}`}>
+            <span>{t.shortTitle}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
   </div>
 </Station>
 
 <style>
   .hero {
+    position: relative;
     --stage-h: calc(100svh - var(--header-h) - var(--indicator-h));
     --bubble-fs: clamp(0.875rem, min(3.7vw, 2.35svh), 1.125rem);
     --bubble-pad: 0.42em 0.85em;
@@ -167,6 +193,23 @@ const next = c.stations[1];
 
   .hero-cta {
     grid-area: cta;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--bubble-gap) var(--sp-3);
+  }
+  .btn-turno {
+    background: var(--papel);
+    color: var(--profunda);
+    box-shadow: inset 0 0 0 2px var(--profunda);
+  }
+  .btn-turno:hover {
+    background: var(--agua);
+  }
+  @media (max-width: 30rem), (max-height: 560px) {
+    .hero-cta .btn {
+      padding-inline: 1.05em;
+    }
   }
   .hero-cta .btn:global(.is-chosen) {
     background: var(--ciruela);
@@ -258,13 +301,198 @@ const next = c.stations[1];
     }
     .hero-cta .btn {
       min-height: 40px;
+      padding-inline: 1em;
       padding-block: 0.45em;
       font-size: var(--fs-small);
     }
   }
 
-  /* Celulares muy chicos (320 × 568) */
+  /* ── Pelotitas flotantes: los tratamientos ──
+     Solo aparecen donde hay lugar libre: en los márgenes laterales (pantallas anchas) o en las
+     franjas vacías de arriba y abajo (celulares altos y tablets). journey.ts las oculta si
+     alguna llegara a tapar el contenido. */
+  .orbs {
+    display: none;
+  }
+  .orb-slot {
+    --size: var(--orb);
+    position: absolute;
+    width: var(--size);
+    aspect-ratio: 1;
+  }
+  .orb-slot:not(.is-featured) {
+    --size: max(88px, calc(var(--orb) * 0.86));
+  }
+  .orb {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 0.3em;
+    border-radius: 50%;
+    border: 3px solid var(--papel);
+    background: var(--orb-bg, var(--papel));
+    color: var(--orb-ink, var(--ciruela));
+    box-shadow: var(--sh-sticker);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(0.75rem, calc(var(--size) * 0.12), 1.125rem);
+    line-height: 1.1;
+    text-align: center;
+    text-decoration: none;
+    animation:
+      orb-in 700ms var(--ease-out) backwards,
+      orb-bob var(--bob-t, 8s) ease-in-out infinite;
+    animation-delay: var(--in-d, 400ms), var(--bob-d, 0s);
+    transition:
+      scale var(--dur-base) var(--ease-out),
+      box-shadow var(--dur-base) var(--ease-out);
+  }
+  .orb:hover,
+  .orb:focus-visible {
+    scale: 1.08;
+    box-shadow:
+      0 0 0 3px var(--ciruela),
+      var(--sh-sticker);
+  }
+  .orb-1 {
+    --orb-bg: var(--profunda);
+    --orb-ink: var(--papel);
+    --bob-t: 7.5s;
+    --bob-d: -2s;
+    --dx: 4px;
+    --dy: -9px;
+    --in-d: 450ms;
+  }
+  .orb-2 {
+    --orb-bg: var(--orquidea);
+    --bob-t: 9s;
+    --bob-d: -5s;
+    --dx: -5px;
+    --dy: 8px;
+    --in-d: 550ms;
+  }
+  .orb-3 {
+    --orb-bg: var(--agua);
+    --bob-t: 8s;
+    --bob-d: -1s;
+    --dx: -3px;
+    --dy: -8px;
+    --in-d: 650ms;
+  }
+  .orb-4 {
+    --orb-bg: var(--papel);
+    --bob-t: 10s;
+    --bob-d: -7s;
+    --dx: 5px;
+    --dy: 7px;
+    --in-d: 750ms;
+  }
+  .orb-slot:global(.is-off) {
+    display: none;
+  }
+  @keyframes orb-in {
+    from {
+      opacity: 0;
+      scale: 0.6;
+    }
+  }
+  @keyframes orb-bob {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: var(--dx) var(--dy);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .orb {
+      animation: none;
+    }
+  }
+
+  /* Pantallas anchas: dos a cada lado, en el margen, escalonadas */
+  @media (min-width: 79.5rem) and (min-height: 600px) {
+    .orbs {
+      display: block;
+    }
+    .orb-slot {
+      --orb-group: todas; /* si una no entra, no se muestra ninguna: nunca queda un lado solo */
+    }
+    .hero {
+      --orb: clamp(92px, calc((100vw - var(--content-max)) / 2 + var(--pad-inline) - 40px), 150px);
+      --gap-orb: 24px;
+    }
+    /* centradas sobre el mismo eje vertical, del lado de afuera del contenido */
+    .orb-1,
+    .orb-3 {
+      right: calc(100% - var(--pad-inline) + var(--gap-orb) + (var(--orb) - var(--size)) / 2);
+    }
+    .orb-2,
+    .orb-4 {
+      left: calc(100% - var(--pad-inline) + var(--gap-orb) + (var(--orb) - var(--size)) / 2);
+    }
+    .orb-1 {
+      top: 16%;
+    }
+    .orb-3 {
+      top: 60%;
+    }
+    .orb-2 {
+      top: 26%;
+    }
+    .orb-4 {
+      top: 68%;
+    }
+  }
+
+  /* Celulares altos y tablets: en las franjas libres de arriba y de abajo */
+  @media (max-width: 79.49rem) and (min-height: 780px) {
+    .orbs {
+      display: block;
+    }
+    .hero {
+      /* 88 px es el mínimo para que "Regenerativa" entre en una línea */
+      --orb: clamp(88px, calc(12svh - 8px), 132px);
+    }
+    .orb-1,
+    .orb-2 {
+      --orb-group: arriba; /* van de a pares */
+    }
+    .orb-3,
+    .orb-4 {
+      --orb-group: abajo;
+    }
+    .orb-slot:not(.is-featured) {
+      --size: var(--orb);
+    }
+    .orb-1 {
+      top: 12px;
+      left: var(--pad-inline);
+    }
+    .orb-2 {
+      top: 12px;
+      right: calc(var(--pad-inline) + 6%);
+    }
+    .orb-3 {
+      bottom: 12px;
+      left: calc(var(--pad-inline) + 8%);
+    }
+    .orb-4 {
+      bottom: 12px;
+      right: var(--pad-inline);
+    }
+    .orb {
+      --dy: 4px;
+    }
+  }
+
+  /* Celulares muy chicos (320 × 568): el turno ya está en la cabecera, no se repite */
   @media (max-width: 22.5rem) and (max-height: 640px) {
+    .btn-turno {
+      display: none;
+    }
     .hero-lead {
       font-size: 0.9375rem;
     }

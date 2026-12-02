@@ -260,7 +260,7 @@ const stations: Doc[] = [
     questionHint: 'Podés elegir hasta 3.',
     options: symptoms.map((s) => ({ _key: key(), _type: 'option', symptom: refOne(s._id), goesTo: refOne('station.te-entiendo') })),
     ctaLabel: 'Así me siento →',
-    ctaLabelEmpty: 'Prefiero recorrer sin elegir →',
+    ctaLabelEmpty: 'Recorrer sin elegir →',
     seo: settings.defaultSeo,
   }),
   station({

@@ -15,7 +15,7 @@ const closingB = rest.join('. ');
     <ul class="voices" role="list" data-voices>
       {st.quotes.map((q, i) => (
         <li class="voice-item" style={`--i:${i}`}>
-          <q class="voice">{q}</q>
+          <p class="voice">“{q}”</p>
         </li>
       ))}
     </ul>
@@ -126,6 +126,16 @@ const closingB = rest.join('. ');
   }
   @media (max-width: 47.99rem), (max-height: 680px) {
     .voice-item:nth-child(n + 4) {
+      display: none;
+    }
+  }
+  @media (max-height: 600px) {
+    .voice-item:nth-child(n + 3) {
+      display: none;
+    }
+  }
+  @media (max-height: 420px) {
+    .u-yours {
       display: none;
     }
   }

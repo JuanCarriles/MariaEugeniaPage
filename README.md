@@ -24,6 +24,7 @@ Sin variables de Sanity, el sitio usa el contenido semilla de `src/data/seed.ts`
 | `npm run dev` | Servidor de desarrollo |
 | `npm run build` | Build estático para producción (adaptador Netlify) |
 | `npm run check` | Chequeo de tipos de Astro |
+| `node scripts/iconos.mjs` | Regenera favicon, ícono de iPhone/Android, logo de cabecera e imagen para compartir a partir de `public/img/logo1.png` |
 | `node scripts/verificar.mjs` | Verifica que cada estación entre en pantalla en 12 tamaños (necesita `puppeteer-core` y Edge o Chrome) |
 
 ## Variables de entorno
@@ -49,4 +50,5 @@ docs/                 propuesta de experiencia y wireframes
 - Studio de Sanity (`studio/`) con los schemas y la importación de la semilla.
 - Webhook de Sanity → build hook de Netlify.
 - Verificación completa (todas las estaciones, Lighthouse, contraste) y capturas en `docs/capturas`.
+- Confirmar con la doctora las frases de pacientes marcadas con `[validar]` (la marca no se publica; al confirmarlas, borrarla).
 - Fotos de la doctora (los marcadores describen cada foto necesaria) y datos entre [CORCHETES].

@@ -13,7 +13,13 @@ const hasPixel = Boolean(import.meta.env.PUBLIC_META_PIXEL_ID);
 <footer class="site-footer">
   <div class="stage footer-grid">
     <div>
-      <p class="f-name">{settings.name}</p>
+      <p class="f-name">
+        <picture>
+          <source srcset="/img/logo-112.webp" type="image/webp" />
+          <img src="/img/logo-112.png" alt="" width="56" height="56" loading="lazy" decoding="async" />
+        </picture>
+        {settings.name}
+      </p>
       <p>{settings.profession} · <strong>{settings.license}</strong></p>
       <p class="f-disclaimer">{settings.disclaimer}</p>
       <p class="note">Toda indicación de un tratamiento surge de una consulta previa.</p>
@@ -58,9 +64,17 @@ const hasPixel = Boolean(import.meta.env.PUBLIC_META_PIXEL_ID);
     }
   }
   .f-name {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
     font-family: var(--font-display);
     font-weight: 600;
     font-size: var(--fs-lead);
+  }
+  .f-name img {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
   }
   .f-disclaimer {
     margin-top: var(--sp-3);

@@ -181,6 +181,9 @@ export function getContent(): Promise<Content> {
   return cached;
 }
 
+/** Las frases de pacientes llevan "[validar]" hasta que la doctora las confirma: es una nota interna, no se publica. */
+const clean = (s: string) => s.replace(/\s*\[validar\]/gi, '').trim();
+
 function resolve(docs: Raw[], assets: Map<string, Raw>): Content {
   const byId = new Map(docs.map((d) => [d._id, d]));
   const ofType = (t: string) => docs.filter((d) => d._type === t);
@@ -208,7 +211,7 @@ function resolve(docs: Raw[], assets: Map<string, Raw>): Content {
 
   const treatments: Treatment[] = ofType('treatment').sort(byOrder).map((t) => ({
     id: t._id, title: t.title, shortTitle: t.shortTitle ?? t.title, slug: t.slug?.current, featured: !!t.featured,
-    order: t.order ?? 99, summary: t.summary ?? '', forWhom: t.forWhom ?? '', patientQuotes: t.patientQuotes ?? [],
+    order: t.order ?? 99, summary: t.summary ?? '', forWhom: t.forWhom ?? '', patientQuotes: (t.patientQuotes ?? []).map(clean),
     steps: t.steps ?? [], includes: t.includes ?? [], faqs: t.faqs ?? [], image: img(t.image),
     gallery: (t.gallery ?? []).map(img).filter(Boolean) as Img[],
     whatsappMessage: t.whatsappMessage ?? settings.whatsappDefault, seo: seo(t.seo),
@@ -216,7 +219,7 @@ function resolve(docs: Raw[], assets: Map<string, Raw>): Content {
   const treatmentSlug = (r: any) => deref(r)?.slug?.current as string | undefined;
 
   const symptoms: Symptom[] = ofType('symptom').sort(byOrder).map((x) => ({
-    id: x._id, slug: x.slug?.current, label: x.label, phrase: x.phrase ?? '', whatsappFragment: x.whatsappFragment ?? x.label,
+    id: x._id, slug: x.slug?.current, label: x.label, phrase: clean(x.phrase ?? ''), whatsappFragment: x.whatsappFragment ?? x.label,
     treatments: (x.treatments ?? []).map(treatmentSlug).filter(Boolean),
   }));
 
@@ -226,7 +229,7 @@ function resolve(docs: Raw[], assets: Map<string, Raw>): Content {
     eyebrow: j.eyebrow, heading: j.heading, headingPersonalized: j.headingPersonalized, intro: j.intro,
     question: j.question, questionHint: j.questionHint,
     options: (j.options ?? []).map((o: any) => ({ symptom: deref(o.symptom)?.slug?.current, goesTo: deref(o.goesTo)?.path })),
-    quotes: j.quotes ?? [], closing: j.closing, ctaLabel: j.ctaLabel, ctaLabelEmpty: j.ctaLabelEmpty,
+    quotes: (j.quotes ?? []).map(clean), closing: j.closing, ctaLabel: j.ctaLabel, ctaLabelEmpty: j.ctaLabelEmpty,
     secondaryLink: j.secondaryLink?.path ? j.secondaryLink : undefined,
     scenes: (j.scenes ?? []).map((sc: any) => ({
       anchor: sc.anchor, label: sc.label ?? sc.heading, heading: sc.heading ?? '', text: sc.text ?? '', ctaLabel: sc.ctaLabel, image: img(sc.image),

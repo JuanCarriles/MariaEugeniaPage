@@ -61,7 +61,7 @@ Cada estación tiene su propia URL, cabe en una pantalla y termina con un botón
 
 | # | Estación | URL | Escenas | Se personaliza con la elección | Botón principal | Salidas laterales |
 |---|---|---|---|---|---|---|
-| 1 | **Hola** | `/` | 1 | — | **"Así me siento →"** (con burbujas elegidas) · **"Prefiero recorrer sin elegir →"** (sin elección) | WhatsApp directo |
+| 1 | **Hola** | `/` | 1 | — | **"Así me siento →"** (con burbujas elegidas) · **"Recorrer sin elegir →"** (sin elección) | WhatsApp directo |
 | 2 | **Te entiendo** | `/te-entiendo` | 1 | Primero aparecen las frases de pacientes que coinciden con lo que elegiste | **"Ver por dónde empezar →"** | "Leer sobre esto" (blog filtrado) |
 | 3 | **Por dónde empezar** | `/por-donde-empezar` | 1 | Tratamiento sugerido + acceso a los otros tres | **"Ver cómo es la consulta →"** | "Conocer *[tratamiento]*" (entra a su página) |
 | 4 | **Cómo trabajo** | `/como-trabajo` | 4 | — | Por escena: "Miramos todo →", "Armamos tu plan →", "Te acompaño →". Al final: **"Conocer quién te acompaña →"** | "Leer el abordaje integral" |
@@ -102,7 +102,7 @@ Estas páginas se abren haciendo zoom sobre una isla. Como acá se viene a leer,
 
 ## 5. Mejoras que propongo sobre el brief
 
-1. **Las burbujas del hero permiten elegir más de una (hasta 3).** En el climaterio los síntomas casi nunca vienen solos. Tocar una burbuja la marca; el botón cambia de "Prefiero recorrer sin elegir →" a **"Así me siento →"**, en la voz de la visitante. Igual es un solo toque más para avanzar.
+1. **Las burbujas del hero permiten elegir más de una (hasta 3).** En el climaterio los síntomas casi nunca vienen solos. Tocar una burbuja la marca; el botón cambia de "Recorrer sin elegir →" a **"Así me siento →"**, en la voz de la visitante. Igual es un solo toque más para avanzar.
 2. **Junté estación y página cuando el contenido es el mismo.** *Dónde atiendo* y *Hablemos/Contacto* son una sola URL cada una (`/donde-atiendo`, `/contacto`). *Quién soy* y *Sobre mí* también (`/sobre-mi`). Así evitamos dos formularios, dos fichas de consultorios y contenido repetido que compite en Google.
 3. **El mensaje de WhatsApp se muestra antes de enviarlo y se puede editar.** Se ve como un globo de chat: "Así le va a llegar a la secretaria". La visitante controla lo que manda sobre su salud. Eso da confianza y también cuida su privacidad.
 4. **El síntoma nunca viaja en la URL ni a la medición.** Se guarda solo en `sessionStorage`. Los eventos que van al Píxel de Meta y a analytics son genéricos ("Contact", "Lead"), sin el síntoma ni el tratamiento. Es un dato de salud sensible (Ley 25.326), y además Meta restringe los eventos de salud desde 2025.

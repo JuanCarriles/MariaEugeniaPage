@@ -50,6 +50,8 @@ const physician = {
   name: settings.name,
   description: settings.coreMessage,
   url: site.href,
+  logo: new URL('/icon-192.png', site).href,
+  image: og,
   telephone: `+${settings.whatsappNumber}`,
   medicalSpecialty: ['Gynecologic', 'Obstetric'],
   identifier: { '@type': 'PropertyValue', propertyID: 'Matrícula Provincial (Tucumán)', value: settings.license },
@@ -75,7 +77,10 @@ const data = clientData(c);
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex, follow" />}
     <meta name="theme-color" content={ISLAND_FILL[color]} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="sitemap" href="/sitemap-index.xml" />
 
     <meta property="og:type" content={kind === 'page' && Astro.url.pathname.startsWith('/blog/') ? 'article' : 'website'} />
