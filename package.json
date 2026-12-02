@@ -9,7 +9,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "seed:export": "node scripts/export-seed.mjs"
+    "seed:export": "node --experimental-strip-types --no-warnings scripts/export-seed.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^13.7.0",

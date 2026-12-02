@@ -32,6 +32,30 @@ Sin variables de Sanity, el sitio usa el contenido semilla de `src/data/seed.ts`
 
 Ver [`.env.example`](.env.example): `SITE_URL`, `PUBLIC_SANITY_PROJECT_ID`, `PUBLIC_SANITY_DATASET`, `SANITY_READ_TOKEN`, `RESEND_API_KEY`, `CONTACT_TO`, `CONTACT_FROM`, `PUBLIC_META_PIXEL_ID`.
 
+## Contenido con Sanity
+
+El panel de contenido (Sanity Studio) está en `studio/`. Ahí la doctora edita textos, tratamientos, consultorios, notas del blog y testimonios. Lo que no se puede crear ni borrar desde el Studio (las estaciones y las páginas únicas) existe en el código.
+
+**Primera vez**
+
+1. Instalá el Studio: `cd studio && npm install`.
+2. Copiá `studio/.env.example` como `studio/.env` y completá `SANITY_STUDIO_PROJECT_ID` (está en sanity.io/manage) y el dataset.
+3. Iniciá sesión: `npx sanity login`.
+4. Cargá el contenido inicial (lo que hoy está en `src/data/seed.ts`):
+   ```bash
+   cd ..                      # raíz del proyecto
+   npm run seed:export        # genera studio/seed/seed.ndjson
+   cd studio
+   npx sanity dataset import seed/seed.ndjson production --missing
+   ```
+   `--missing` solo crea lo que falta: no pisa lo que ya se haya editado. Las marcas `[validar]` y `[CORCHETES]` se importan a propósito, para que en el Studio se vea qué falta confirmar.
+5. Probalo en tu máquina: `npm run dev` (abre en http://localhost:3333).
+6. Publicalo para la doctora: `npm run deploy` (queda en `https://dra-moyano.sanity.studio`; el nombre se cambia con `SANITY_STUDIO_HOST`). Después la invitás desde sanity.io/manage → *Members*.
+
+**En el sitio** (variables de compilación en Cloudflare y en `.env`): `PUBLIC_SANITY_PROJECT_ID`, `PUBLIC_SANITY_DATASET` y, solo si el dataset es privado, `SANITY_READ_TOKEN` (token de lectura, sanity.io/manage → *API → Tokens*). Si el dataset está vacío, el sitio usa la semilla y lo avisa en el registro del build.
+
+**Para que cada publicación actualice el sitio:** en Cloudflare, *Settings → Builds → Deploy hooks*, creá un hook y copiá la URL. En sanity.io/manage → *API → Webhooks*, creá un webhook con esa URL, método `POST`, para crear, actualizar y borrar.
+
 ## Publicar en Cloudflare
 
 El sitio se publica como un **Worker** de Cloudflare: las páginas son archivos estáticos y solo `/api/contacto` corre en el servidor. El plan gratuito alcanza (permite uso comercial).
@@ -68,7 +92,6 @@ docs/                 propuesta de experiencia y wireframes
 
 ## Pendiente
 
-- Studio de Sanity (`studio/`) con los schemas y la importación de la semilla.
 - Webhook de Sanity → *deploy hook* de Cloudflare (para que cada publicación reconstruya el sitio).
 - Verificación completa (todas las estaciones, Lighthouse, contraste) y capturas en `docs/capturas`.
 - Confirmar con la doctora las frases de pacientes marcadas con `[validar]` (la marca no se publica; al confirmarlas, borrarla).
