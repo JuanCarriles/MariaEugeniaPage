@@ -1,0 +1,241 @@
+---
+/**
+ * Indicador de recorrido, siempre visible: volver, mini hilo con las estaciones, "n de 7" y mapa.
+ * En páginas de profundidad: volver al recorrido + dónde estás. En el mapa: cerrar mapa.
+ */
+import Icon from './Icon.astro';
+import type { Station } from '../lib/content';
+
+interface Props {
+  stations: Station[];
+  current?: Station; // isla actual (estación o página)
+  mode: 'station' | 'page' | 'map';
+  parent?: Station; // estación de la que cuelga la página
+  crumb?: string;
+}
+const { stations, current, mode, parent, crumb } = Astro.props;
+const idx = current && mode === 'station' ? stations.findIndex((s) => s.id === current.id) : -1;
+const prev = idx > 0 ? stations[idx - 1] : undefined;
+const backHref = mode === 'station' ? prev?.path : mode === 'page' ? (parent?.path ?? '/') : '/';
+const backLabel =
+  mode === 'station' ? (prev ? `Volver a ${prev.title}` : '') : mode === 'page' ? 'Volver al recorrido' : 'Cerrar mapa';
+const lastScene = (s?: Station) => (s && s.scenes.length ? `#${s.scenes[s.scenes.length - 1].anchor}` : '');
+---
+<div class="indicator-wrap">
+  <nav class="indicator" aria-label="Recorrido" data-mode={mode}>
+    {backHref ? (
+      <a
+        class="ind-btn ind-back"
+        href={mode === 'station' ? `${backHref}${lastScene(prev)}` : backHref}
+        data-back
+        aria-label={backLabel}
+        aria-keyshortcuts={mode === 'map' ? 'Escape' : mode === 'station' ? 'ArrowLeft' : undefined}
+      >
+        <Icon name={mode === 'map' ? 'close' : 'back'} />
+        <span class="ind-back-label" aria-hidden="true">{mode === 'station' ? prev?.title : mode === 'page' ? 'Recorrido' : 'Cerrar'}</span>
+      </a>
+    ) : (
+      <span class="ind-btn ind-back is-empty" aria-hidden="true"></span>
+    )}
+
+    <ol class="ind-dots" role="list">
+      {stations.map((s, i) => (
+        <li>
+          <a
+            href={s.path}
+            class:list={['ind-dot', { 'is-current': i === idx, 'is-past': idx >= 0 && i < idx }]}
+            data-island={s.id}
+            aria-current={i === idx ? 'step' : undefined}
+          >
+            <span class="sr-only">{`${i + 1}. ${s.title}`}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+
+    <p class="ind-status" aria-live="polite">
+      {mode === 'station' && current ? (
+        <>
+          <span class="ind-name">{current.title}</span>
+          <span class="ind-count"><span class="sr-only">Estación </span>{idx + 1}<span class="sep" aria-hidden="true">/</span><span class="sr-only"> de </span>{stations.length}</span>
+        </>
+      ) : mode === 'page' ? (
+        <span class="ind-name">{crumb ?? current?.title}</span>
+      ) : (
+        <span class="ind-name">Mapa del recorrido</span>
+      )}
+    </p>
+
+    {mode !== 'map' && (
+      <a class="ind-btn ind-map" href="/mapa" aria-keyshortcuts="M">
+        <Icon name="map" />
+        <span class="ind-map-label">Mapa</span>
+      </a>
+    )}
+  </nav>
+</div>
+
+<style>
+  .indicator-wrap {
+    display: grid;
+    place-items: center;
+    padding: 0 var(--sp-3) 8px;
+    pointer-events: none;
+  }
+  .indicator {
+    --ink: var(--ciruela);
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: clamp(0.25rem, 1.2vw, 0.9rem);
+    height: calc(var(--indicator-h) - 10px);
+    max-width: 100%;
+    padding: 0 6px;
+    border-radius: var(--r-pill);
+    background: var(--papel);
+    color: var(--ciruela);
+    box-shadow:
+      0 0 0 1.5px rgb(58 31 51 / 0.08),
+      var(--sh-sticker);
+  }
+  .indicator :focus-visible {
+    outline-color: var(--ciruela);
+  }
+  .ind-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-width: 40px;
+    height: 40px;
+    padding-inline: 8px;
+    border-radius: var(--r-pill);
+    color: var(--ciruela);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .ind-btn:hover {
+    background: var(--nube);
+  }
+  .ind-btn svg {
+    width: 22px;
+    height: 22px;
+    flex: none;
+  }
+  .ind-back.is-empty {
+    visibility: hidden;
+  }
+  .ind-back-label {
+    max-width: 11ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Mini hilo: una línea ondulada en laguna profunda que une los puntos */
+  .ind-dots {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding-inline: 2px;
+  }
+  .ind-dots::before {
+    content: '';
+    position: absolute;
+    inset: 50% 10px auto;
+    height: 8px;
+    translate: 0 -50%;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 8'%3E%3Cpath d='M0 4c3-4 6-4 9 0s6 4 9 0 4-3 6-2' fill='none' stroke='%232A6F66' stroke-width='1.6' stroke-linecap='round' opacity='.55'/%3E%3C/svg%3E")
+      repeat-x center / 24px 8px;
+  }
+  .ind-dot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+  }
+  .ind-dot::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--papel);
+    box-shadow: inset 0 0 0 2px var(--profunda);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+  .ind-dot.is-past::after,
+  .ind-dot.is-visited::after {
+    background: var(--profunda);
+  }
+  .ind-dot.is-current::after {
+    width: 16px;
+    height: 16px;
+    background: var(--orquidea);
+    box-shadow:
+      inset 0 0 0 2.5px var(--ciruela),
+      0 0 0 3px var(--papel);
+  }
+  .ind-dot:hover::after {
+    transform: scale(1.25);
+  }
+
+  .ind-status {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.1;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .ind-name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.95rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 18ch;
+  }
+  .ind-count {
+    color: var(--tinta-suave);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .sep {
+    padding-inline: 1px;
+  }
+
+  @media (max-width: 47.99rem) {
+    .ind-back-label,
+    .ind-map-label {
+      display: none;
+    }
+    .indicator[data-mode='station'] .ind-name {
+      display: none;
+    }
+  }
+  @media (max-width: 22rem) {
+    .ind-dot {
+      width: 20px;
+    }
+    .ind-dots {
+      gap: 4px;
+    }
+    .indicator {
+      gap: 2px;
+    }
+  }
+  .indicator[data-mode='page'] .ind-dots,
+  .indicator[data-mode='map'] .ind-dots {
+    display: none;
+  }
+  @media (min-width: 48rem) {
+    .indicator[data-mode='page'] .ind-dots,
+    .indicator[data-mode='map'] .ind-dots {
+      display: flex;
+    }
+  }
+</style>

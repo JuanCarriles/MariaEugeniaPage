@@ -1,0 +1,57 @@
+---
+import type { Post } from '../lib/content';
+
+interface Props {
+  p: Post;
+}
+const { p } = Astro.props;
+const date = p.publishedAt
+  ? new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${p.publishedAt}T12:00:00`))
+  : '';
+---
+<a class="pcard" href={`/blog/${p.slug}`}>
+  {p.category && <span class="pcard-cat">{p.category.title}</span>}
+  <span class="pcard-title">{p.title}</span>
+  <span class="pcard-excerpt">{p.excerpt}</span>
+  {date && <time class="pcard-date" datetime={p.publishedAt}>{date}</time>}
+</a>
+
+<style>
+  .pcard {
+    display: grid;
+    gap: 0.4rem;
+    align-content: start;
+    height: 100%;
+    padding: var(--sp-5);
+    border-radius: var(--r-sticker);
+    background: var(--papel);
+    color: var(--ciruela);
+    text-decoration: none;
+    box-shadow:
+      inset 0 0 0 1.5px rgb(58 31 51 / 0.1),
+      var(--sh-sticker);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+  .pcard:hover {
+    transform: translateY(-3px);
+  }
+  .pcard-cat {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--profunda);
+  }
+  .pcard-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: var(--fs-lead);
+    line-height: 1.2;
+  }
+  .pcard-excerpt {
+    font-size: var(--fs-small);
+    line-height: 1.5;
+  }
+  .pcard-date {
+    font-size: 0.8125rem;
+    color: var(--tinta-suave);
+  }
+</style>

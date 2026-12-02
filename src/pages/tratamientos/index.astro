@@ -1,0 +1,38 @@
+---
+import Page from '../../layouts/Page.astro';
+import TreatmentCard from '../../components/TreatmentCard.astro';
+import { getContent } from '../../lib/content';
+
+const c = await getContent();
+---
+<Page
+  title={`Tratamientos · ${c.settings.name}`}
+  description="Abordaje endovenoso, ginecología regenerativa y funcional, climaterio integral y ginecología integral en Tucumán. Siempre con consulta previa."
+  crumb="Tratamientos"
+>
+  <div class="stage">
+    <header class="page-head">
+      <p class="crumbs"><a href="/por-donde-empezar">Recorrido</a> › Tratamientos</p>
+      <h1>Cuatro formas de acompañarte</h1>
+      <p class="lead">Cada tratamiento se define en la consulta, según tu evaluación. Acá podés ver de qué se trata cada uno.</p>
+    </header>
+    <ul class="t-grid" role="list">
+      {c.treatments.map((t) => (
+        <li><TreatmentCard t={t} /></li>
+      ))}
+    </ul>
+  </div>
+</Page>
+
+<style>
+  .t-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: var(--sp-5);
+    margin: 0;
+    padding: 0;
+  }
+  .t-grid li {
+    display: grid;
+  }
+</style>

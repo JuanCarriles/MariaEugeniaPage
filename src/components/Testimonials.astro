@@ -1,0 +1,41 @@
+---
+/**
+ * Testimonios. Listo pero OCULTO: solo se muestra si hay testimonios cargados en Sanity
+ * con "consentimiento obtenido" = sí (el filtro está en src/lib/content.ts).
+ * Antes de activarlo: consultar las normas de publicidad médica del Colegio Médico de Tucumán.
+ */
+interface Props {
+  items: { initials: string; text: string }[];
+}
+const { items } = Astro.props;
+---
+{items.length > 0 && (
+  <section class="section testimonials" aria-labelledby="h-testimonios">
+    <h2 id="h-testimonios">Lo que cuentan</h2>
+    <ul role="list">
+      {items.map((t) => (
+        <li>
+          <blockquote>
+            <p class="voice">{t.text}</p>
+            <footer>— {t.initials}</footer>
+          </blockquote>
+        </li>
+      ))}
+    </ul>
+    <p class="note">Testimonios publicados con consentimiento. Cada experiencia es personal y no garantiza resultados.</p>
+  </section>
+)}
+
+<style>
+  .testimonials ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--sp-5);
+    padding: 0;
+  }
+  blockquote footer {
+    margin-top: var(--sp-3);
+    font-size: var(--fs-small);
+    color: var(--ink-soft);
+  }
+</style>

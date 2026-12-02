@@ -1,0 +1,86 @@
+---
+import Page from '../../layouts/Page.astro';
+import Media from '../../components/Media.astro';
+import Icon from '../../components/Icon.astro';
+import { getContent, type Post } from '../../lib/content';
+import { toHTML, toPlainText } from '../../lib/portable-text';
+import { waLink } from '../../lib/whatsapp';
+
+export async function getStaticPaths() {
+  const c = await getContent();
+  return c.posts.map((p) => ({ params: { slug: p.slug }, props: { p } }));
+}
+interface Props {
+  p: Post;
+}
+const { p } = Astro.props;
+const c = await getContent();
+const related = c.treatments.filter((t) => p.treatments.includes(t.slug));
+const date = p.publishedAt
+  ? new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${p.publishedAt}T12:00:00`))
+  : '';
+const words = toPlainText(p.body).split(/\s+/).length;
+const site = Astro.site!;
+const jsonld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: p.title,
+    description: p.excerpt,
+    datePublished: p.publishedAt,
+    inLanguage: 'es-AR',
+    url: new URL(`/blog/${p.slug}`, site).href,
+    author: { '@id': new URL('/#medica', site).href, name: c.settings.name },
+    wordCount: words,
+  },
+];
+---
+<Page title={p.seo.title ?? p.title} description={p.seo.description ?? p.excerpt} ogImage={p.seo.ogImage ?? p.image} crumb="Para leer" jsonld={jsonld}>
+  <article class="stage post">
+    <header class="page-head">
+      <p class="crumbs"><a href="/blog">Para leer</a>{p.category && <> › {p.category.title}</>}</p>
+      <h1>{p.title}</h1>
+      <p class="lead">{p.excerpt}</p>
+      <p class="note">
+        {c.settings.name} · {c.settings.license}{date && <> · <time datetime={p.publishedAt}>{date}</time></>} · {Math.max(1, Math.round(words / 200))} min de lectura
+      </p>
+    </header>
+    {p.image && <Media image={p.image} need="" ratio="16 / 9" sizes="(min-width: 64rem) 60rem, 92vw" />}
+    <div class="prose" set:html={toHTML(p.body)} />
+
+    <aside class="post-aside sticker">
+      <p class="post-aside-title">¿Te pasa algo de esto?</p>
+      <p>Lo que leíste es información general. Para saber qué es para vos, lo vemos en una consulta.</p>
+      <div class="actions">
+        <a class="btn" href={waLink(c.settings.whatsappNumber, c.settings.whatsappDefault)} data-wa="journey" data-track={`blog-${p.slug}`} target="_blank" rel="noopener">
+          <Icon name="chat" /> Escribime por WhatsApp
+        </a>
+        {related.map((t) => (
+          <a class="text-link" href={`/tratamientos/${t.slug}`}>Conocer {t.title.charAt(0).toLowerCase() + t.title.slice(1)}</a>
+        ))}
+      </div>
+    </aside>
+  </article>
+</Page>
+
+<style>
+  .post .page-head h1 {
+    max-width: 24ch;
+  }
+  .post .prose {
+    margin-top: var(--sp-5);
+  }
+  .post-aside {
+    display: grid;
+    gap: var(--sp-3);
+    max-width: 62ch;
+    margin-top: var(--sp-7);
+    padding: var(--sp-5);
+    background: var(--agua);
+  }
+  .post-aside-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: var(--fs-lead);
+  }
+</style>

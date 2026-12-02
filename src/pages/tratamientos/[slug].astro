@@ -1,0 +1,257 @@
+---
+import Page from '../../layouts/Page.astro';
+import Media from '../../components/Media.astro';
+import Icon from '../../components/Icon.astro';
+import Testimonials from '../../components/Testimonials.astro';
+import PostCard from '../../components/PostCard.astro';
+import { getContent, type Treatment } from '../../lib/content';
+import { waLink } from '../../lib/whatsapp';
+
+export async function getStaticPaths() {
+  const c = await getContent();
+  return c.treatments.map((t) => ({ params: { slug: t.slug }, props: { t } }));
+}
+interface Props {
+  t: Treatment;
+}
+const { t } = Astro.props;
+const c = await getContent();
+const posts = c.posts.filter((p) => p.treatments.includes(t.slug)).slice(0, 3);
+const others = c.treatments.filter((x) => x.slug !== t.slug);
+const answered = t.faqs.filter((f) => f.answer && !/\[.*\]/.test(f.answer));
+const site = Astro.site!;
+const jsonld: Record<string, unknown>[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'MedicalWebPage',
+    name: t.title,
+    description: t.summary,
+    url: new URL(`/tratamientos/${t.slug}`, site).href,
+    inLanguage: 'es-AR',
+    reviewedBy: { '@id': new URL('/#medica', site).href },
+    audience: { '@type': 'PeopleAudience', audienceType: 'Mujeres', suggestedGender: 'female' },
+  },
+];
+if (answered.length)
+  jsonld.push({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: answered.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })),
+  });
+---
+<Page title={t.seo.title ?? `${t.title} · ${c.settings.name}`} description={t.seo.description ?? t.summary} ogImage={t.seo.ogImage ?? t.image} crumb={`Tratamientos › ${t.shortTitle}`} jsonld={jsonld}>
+  <article class="stage treatment">
+    <header class="t-head">
+      <div>
+        <p class="crumbs"><a href="/tratamientos">Tratamientos</a> › {t.shortTitle}</p>
+        {t.featured && <p class="tag">Destacado</p>}
+        <h1 class="t-title">{t.title}</h1>
+        <p class="t-summary">{t.summary}</p>
+        <a class="btn btn-lg" href={waLink(c.settings.whatsappNumber, t.whatsappMessage)} data-track={`tratamiento-${t.slug}`} target="_blank" rel="noopener">
+          <Icon name="chat" /> Consultar por {t.title.charAt(0).toLowerCase() + t.title.slice(1)}
+        </a>
+        <p class="note t-legal">Toda indicación surge de una consulta previa y de tu evaluación.</p>
+      </div>
+      <Media
+        image={t.image}
+        need={`Imagen principal de ${t.title}. Horizontal 4:3. Sin agujas en primer plano, sin fotos de antes y después.`}
+        ratio="4 / 3"
+        priority
+        tone={t.featured ? 'orquidea' : 'agua'}
+        sizes="(min-width: 56rem) 40vw, 92vw"
+        short="Imagen pendiente · 4:3"
+      />
+    </header>
+
+    <section class="section" aria-labelledby="h-quien">
+      <h2 id="h-quien">Para quién es</h2>
+      <p class="t-text">{t.forWhom}</p>
+      {t.patientQuotes.length > 0 && (
+        <ul class="t-voices" role="list">
+          {t.patientQuotes.map((q) => (
+            <li><q class="voice">{q}</q></li>
+          ))}
+        </ul>
+      )}
+    </section>
+
+    <section class="section" aria-labelledby="h-pasos">
+      <h2 id="h-pasos">Cómo es, paso a paso</h2>
+      <ol class="t-steps" role="list">
+        {t.steps.map((s, i) => (
+          <li>
+            <span class="t-step-n" aria-hidden="true">{i + 1}</span>
+            <span><strong>{s.title}</strong><br />{s.text}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="section" aria-labelledby="h-incluye">
+      <h2 id="h-incluye">Qué puede incluir</h2>
+      <p class="note">Según tu evaluación, puede incluir:</p>
+      <ul class="t-includes" role="list">
+        {t.includes.map((x) => <li class="tag">{x}</li>)}
+      </ul>
+    </section>
+
+    <section class="section" aria-labelledby="h-faq">
+      <h2 id="h-faq">Preguntas frecuentes</h2>
+      <div class="faqs">
+        {t.faqs.map((f) => (
+          <details class="faq">
+            <summary>{f.question}</summary>
+            <p>{f.answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <Testimonials items={c.testimonials.filter((x) => !x.treatment || x.treatment === t.slug)} />
+
+    <section class="section t-cta sticker" aria-labelledby="h-cta">
+      <h2 id="h-cta">¿Querés que lo veamos juntas?</h2>
+      <p>Escribime y coordinamos una consulta. Ahí vemos si este tratamiento es para vos.</p>
+      <a class="btn btn-lg" href={waLink(c.settings.whatsappNumber, t.whatsappMessage)} data-track={`tratamiento-${t.slug}-final`} target="_blank" rel="noopener">
+        <Icon name="chat" /> Consultar por WhatsApp
+      </a>
+    </section>
+
+    {posts.length > 0 && (
+      <section class="section" aria-labelledby="h-notas">
+        <h2 id="h-notas">Para leer</h2>
+        <ul class="posts" role="list">
+          {posts.map((p) => <li><PostCard p={p} /></li>)}
+        </ul>
+      </section>
+    )}
+
+    <nav class="section others" aria-label="Otros tratamientos">
+      <h2>Otros tratamientos</h2>
+      <ul role="list">
+        {others.map((o) => (
+          <li><a class="tag" href={`/tratamientos/${o.slug}`}>{o.title}</a></li>
+        ))}
+      </ul>
+    </nav>
+  </article>
+</Page>
+
+<style>
+  .t-head {
+    display: grid;
+    gap: var(--sp-6);
+    align-items: center;
+    padding-block: clamp(1.2rem, 4vw, 3rem);
+  }
+  .t-head > div {
+    display: grid;
+    gap: var(--sp-3);
+    justify-items: start;
+  }
+  @media (min-width: 56rem) {
+    .t-head {
+      grid-template-columns: 1.1fr 0.9fr;
+    }
+  }
+  .t-title {
+    font-size: var(--fs-title);
+    line-height: 1.1;
+  }
+  .t-summary {
+    font-size: var(--fs-lead);
+    line-height: 1.45;
+    max-width: 40ch;
+  }
+  .t-legal {
+    margin-top: -0.2rem;
+  }
+  .t-text {
+    max-width: 60ch;
+  }
+  .t-voices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-4);
+    margin-top: var(--sp-5);
+    padding: 0;
+  }
+  .t-voices li:nth-child(even) .voice {
+    --voice-bg: var(--agua);
+  }
+  .t-steps {
+    display: grid;
+    gap: var(--sp-4);
+    padding: 0;
+    max-width: 52rem;
+  }
+  .t-steps li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  .t-step-n {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--nube);
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+  .t-includes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    padding: 0;
+    margin-top: var(--sp-3);
+  }
+  .faqs {
+    display: grid;
+    gap: var(--sp-2);
+    max-width: 52rem;
+  }
+  .faq {
+    border-radius: 20px;
+    background: var(--nube);
+    padding: 0.2rem 1rem;
+  }
+  .faq summary {
+    cursor: pointer;
+    padding: 0.7rem 0;
+    font-weight: 600;
+    min-height: 44px;
+  }
+  .faq p {
+    padding-bottom: 0.9rem;
+  }
+  .t-cta {
+    display: grid;
+    gap: var(--sp-3);
+    justify-items: start;
+    padding: clamp(1.2rem, 4vw, 2.5rem);
+    margin-block: var(--sp-6);
+    background: var(--agua);
+  }
+  .t-cta h2 {
+    font-size: var(--fs-title);
+    margin: 0;
+  }
+  .posts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--sp-4);
+    padding: 0;
+  }
+  .others ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    padding: 0;
+  }
+  .others h2 {
+    font-size: var(--fs-lead);
+  }
+</style>

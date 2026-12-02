@@ -1,0 +1,607 @@
+@layer reset, tokens, base, frame, components, utilities;
+@import './tokens.css';
+
+/* ── Fuentes (WOFF2 propios, subconjunto latino, licencia OFL) ── */
+@font-face {
+  font-family: 'Fredoka';
+  src: url('/fonts/fredoka.woff2') format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Playpen Sans';
+  src: url('/fonts/playpen-sans-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Playpen Sans';
+  src: url('/fonts/playpen-sans-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+/* Reemplazo provisorio de "Scripter" (no está en Google Fonts). Ver README. */
+@font-face {
+  font-family: 'Mynerve';
+  src: url('/fonts/mynerve.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  * {
+    margin: 0;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  img,
+  svg,
+  canvas,
+  picture {
+    display: block;
+    max-width: 100%;
+  }
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+  button {
+    cursor: pointer;
+  }
+  ul[role='list'],
+  ol[role='list'] {
+    list-style: none;
+    padding: 0;
+  }
+  fieldset {
+    border: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  legend {
+    padding: 0;
+  }
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--ink);
+    color-scheme: light;
+    scroll-behavior: smooth;
+  }
+  body {
+    min-height: 100vh;
+    min-height: 100svh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: var(--lh-snug);
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  a {
+    color: var(--link);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+  :focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--orquidea);
+    color: var(--ciruela);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      animation-delay: 0ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+/* ── Marco: cabecera · escenario · indicador ── */
+@layer frame {
+  .skip-link {
+    position: absolute;
+    left: var(--sp-4);
+    top: -100px;
+    z-index: 50;
+    background: var(--ciruela);
+    color: var(--papel);
+    padding: var(--sp-2) var(--sp-4);
+    border-radius: var(--r-pill);
+  }
+  .skip-link:focus {
+    top: var(--sp-2);
+  }
+
+  /* Capa de la laguna (canvas): solo visible durante los viajes de cámara */
+  .world {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    visibility: hidden;
+  }
+  .world canvas {
+    width: 100%;
+    height: 100%;
+  }
+  .world.is-on {
+    visibility: visible;
+  }
+
+  .site-header {
+    position: relative;
+    z-index: 3;
+    height: var(--header-h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding-inline: var(--pad-inline);
+  }
+
+  main {
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Estaciones: una pantalla, sin scroll (solo con JS; sin JS se lee todo con scroll) */
+  .js body.is-station {
+    height: 100vh;
+    height: 100dvh;
+    height: 100svh;
+    overflow: hidden;
+    display: grid;
+    grid-template-rows: var(--header-h) minmax(0, 1fr) var(--indicator-h);
+  }
+  .js body.is-station main {
+    min-height: 0;
+    overflow: auto; /* red de seguridad para zoom del 200 % (WCAG 1.4.10) */
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    touch-action: pan-y; /* el gesto horizontal lo usa el recorrido */
+  }
+  .js body.is-station .indicator-wrap {
+    position: relative;
+    height: var(--indicator-h);
+  }
+
+  /* Páginas de profundidad y mapa: scroll normal, indicador flotante */
+  body.is-page main {
+    padding-bottom: calc(var(--indicator-h) + var(--sp-6));
+  }
+  body.is-map main {
+    padding-bottom: var(--indicator-h);
+  }
+  body.is-page .indicator-wrap,
+  body.is-map .indicator-wrap,
+  :root:not(.js) body.is-station .indicator-wrap {
+    position: fixed;
+    inset: auto 0 0 0;
+    height: var(--indicator-h);
+    z-index: 4;
+  }
+  :root:not(.js) body.is-station main {
+    padding-bottom: calc(var(--indicator-h) + var(--sp-6));
+  }
+  body.is-map {
+    min-height: 100svh;
+  }
+
+  .stage {
+    width: min(100%, var(--content-max));
+    margin-inline: auto;
+    padding-inline: var(--pad-inline);
+  }
+  .js body.is-station .stage {
+    min-height: 100%;
+    display: grid;
+    align-content: center;
+    padding-block: var(--sp-2);
+  }
+
+  /* Animaciones de llegada y salida de contenido (transform + opacity) */
+  .mm-entering main {
+    opacity: 0;
+  }
+}
+
+@layer components {
+  /* ── Cabecera ── */
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-2);
+    color: var(--ink);
+    text-decoration: none;
+    min-width: 0;
+  }
+  .brand-name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(0.98rem, 0.9rem + 0.5vw, 1.2rem);
+    white-space: nowrap;
+  }
+  .brand-name .short {
+    display: none;
+  }
+  .brand-mp {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+  @media (max-width: 30rem) {
+    .brand-name .full {
+      display: none;
+    }
+    .brand-name .short {
+      display: inline;
+    }
+  }
+
+  /* ── Botones y enlaces ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    min-height: 44px;
+    padding: 0.6em 1.25em;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: var(--btn-bg);
+    color: var(--btn-ink);
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: var(--fs-small);
+    line-height: 1.2;
+    text-decoration: none;
+    box-shadow: var(--sh-pill);
+    transition:
+      transform var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sh-lift);
+  }
+  .btn:active {
+    transform: translateY(0);
+  }
+  .btn svg {
+    width: 1.2em;
+    height: 1.2em;
+    flex: none;
+  }
+  .btn-lg {
+    font-size: var(--fs-body);
+    padding: 0.7em 1.5em;
+  }
+  .btn-soft {
+    background: var(--papel);
+    color: var(--ciruela);
+  }
+  .btn-wa {
+    padding-inline: 0.95em 1.1em;
+    min-height: 40px;
+  }
+  .text-link {
+    color: var(--link);
+    font-weight: 600;
+    font-size: var(--fs-small);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-3) var(--sp-5);
+  }
+
+  /* ── Etiqueta redondeada: fondo papel, texto laguna profunda (5.7:1) ── */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.28em 0.85em;
+    border-radius: var(--r-pill);
+    background: var(--papel);
+    color: var(--profunda);
+    font-weight: 600;
+    font-size: 0.875rem;
+    line-height: 1.3;
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--profunda) 30%, transparent);
+  }
+
+  /* ── Sticker: tarjeta con borde papel, como sus placas ── */
+  .sticker {
+    background: var(--surface);
+    color: var(--ciruela);
+    border: var(--sticker-border);
+    border-radius: var(--r-sticker);
+    box-shadow: var(--sh-sticker);
+  }
+
+  /* ── Burbujas de síntomas (checkbox) ── */
+  .bubbles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--bubble-gap, 0.5rem);
+  }
+  .bubble {
+    position: relative;
+    display: inline-flex;
+  }
+  .bubble input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+  .bubble span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: var(--bubble-pad, 0.5em 0.95em);
+    border-radius: var(--r-pill);
+    background: var(--papel);
+    color: var(--ciruela);
+    font-size: var(--bubble-fs, var(--fs-small));
+    line-height: 1.15;
+    box-shadow:
+      inset 0 0 0 1.5px rgb(58 31 51 / 0.14),
+      var(--sh-pill);
+    transition:
+      transform var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast);
+    white-space: nowrap;
+  }
+  .bubble span::before {
+    content: '';
+    width: 0;
+    height: 0.95em;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    transition: width var(--dur-fast) var(--ease-out);
+  }
+  .bubble:hover span {
+    transform: translateY(-2px) rotate(-1deg);
+  }
+  .bubble input:checked + span {
+    background: var(--orquidea);
+    box-shadow:
+      inset 0 0 0 2px var(--ciruela),
+      var(--sh-pill);
+  }
+  .bubble input:checked + span::before {
+    width: 0.95em;
+  }
+  .bubble input:focus-visible + span {
+    outline: 3px solid var(--ciruela);
+    outline-offset: 3px;
+  }
+  .bubbles.is-full .bubble input:not(:checked) + span {
+    opacity: 0.55;
+  }
+
+  /* ── Globo de diálogo: la voz de las pacientes ── */
+  .voice {
+    position: relative;
+    width: fit-content;
+    max-width: 30ch;
+    padding: 0.55em 1em 0.6em;
+    border-radius: 26px 28px 24px 30px;
+    background: var(--voice-bg, var(--nube));
+    color: var(--ciruela);
+    font-family: var(--font-accent);
+    font-size: calc(var(--fs-lead) * 1.08);
+    line-height: 1.25;
+    box-shadow: var(--sh-sticker);
+  }
+  .voice::after {
+    content: '';
+    position: absolute;
+    bottom: -9px;
+    left: 26px;
+    width: 22px;
+    height: 18px;
+    background: inherit;
+    clip-path: polygon(0 0, 100% 0, 15% 100%);
+  }
+  .voice.is-yours {
+    --voice-bg: var(--orquidea);
+  }
+
+  .accent {
+    font-family: var(--font-accent);
+    font-weight: 400;
+  }
+
+  /* ── Foto pendiente / imagen ── */
+  .photo-slot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: var(--ratio, 4 / 5);
+    border-radius: var(--r-blob);
+    border: var(--sticker-border);
+    background: var(--slot-bg, var(--orquidea-suave));
+    box-shadow: var(--sh-sticker);
+    overflow: hidden;
+    color: var(--ciruela);
+  }
+  .photo-slot svg {
+    width: 46%;
+    height: auto;
+    opacity: 0.75;
+  }
+  .photo-slot figcaption {
+    position: absolute;
+    inset: auto 0 9% 0;
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding-inline: 12%;
+    line-height: 1.25;
+  }
+  .photo {
+    border-radius: var(--r-blob);
+    border: var(--sticker-border);
+    box-shadow: var(--sh-sticker);
+    object-fit: cover;
+    width: 100%;
+    height: auto;
+  }
+
+  /* ── Escenas dentro de una estación ── */
+  .js .scene[hidden] {
+    display: none;
+  }
+  .scene-in {
+    animation: scene-in var(--dur-scene) var(--ease-out) both;
+  }
+  .scene-in-back {
+    animation: scene-in-back var(--dur-scene) var(--ease-out) both;
+  }
+  @keyframes scene-in {
+    from {
+      opacity: 0;
+      transform: translateX(28px);
+    }
+  }
+  @keyframes scene-in-back {
+    from {
+      opacity: 0;
+      transform: translateX(-28px);
+    }
+  }
+  .rise {
+    animation: rise 600ms var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 110ms + 120ms);
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.98);
+    }
+  }
+
+  /* ── Texto largo (blog, tratamientos): Playpen más grande y aireada ── */
+  .prose {
+    max-width: 62ch;
+    font-size: calc(var(--fs-body) * 1.04);
+    line-height: 1.75;
+  }
+  .prose > * + * {
+    margin-top: 1em;
+  }
+  .prose h2 {
+    font-size: calc(var(--fs-lead) * 1.1);
+    margin-top: 1.8em;
+  }
+  .prose h3 {
+    font-size: var(--fs-lead);
+    margin-top: 1.4em;
+  }
+  .prose ul,
+  .prose ol {
+    padding-left: 1.3em;
+  }
+  .prose li + li {
+    margin-top: 0.35em;
+  }
+  .prose blockquote {
+    font-family: var(--font-accent);
+    font-size: var(--fs-lead);
+    border-left: 4px solid var(--orquidea);
+    padding-left: 1em;
+  }
+
+  .page-head {
+    padding-block: clamp(1.5rem, 5vw, 3.5rem) clamp(1rem, 3vw, 2rem);
+  }
+  .page-head h1 {
+    font-size: var(--fs-title);
+    max-width: 22ch;
+  }
+  .page-head .lead {
+    font-size: var(--fs-lead);
+    color: var(--ink-soft);
+    max-width: 46ch;
+    margin-top: var(--sp-3);
+    line-height: 1.45;
+  }
+  .crumbs {
+    font-size: var(--fs-small);
+    color: var(--ink-soft);
+    margin-bottom: var(--sp-3);
+  }
+  .crumbs a {
+    color: inherit;
+  }
+  .section {
+    padding-block: clamp(1.5rem, 4vw, 3rem);
+  }
+  .section > h2 {
+    font-size: calc(var(--fs-lead) * 1.2);
+    margin-bottom: var(--sp-4);
+  }
+  .note {
+    font-size: var(--fs-small);
+    color: var(--ink-soft);
+  }
+}
+
+@layer utilities {
+  .sr-only {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .no-js-only {
+    display: none;
+  }
+  :root:not(.js) .no-js-only {
+    display: block;
+  }
+}

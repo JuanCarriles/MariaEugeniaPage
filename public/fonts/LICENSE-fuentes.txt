@@ -1,0 +1,5 @@
+Fuentes incluidas (todas con licencia SIL Open Font License 1.1, uso comercial permitido):
+- Fredoka (fredoka.woff2) — The Fredoka Project Authors. Subconjunto latino/español.
+- Playpen Sans (playpen-sans-400.woff2, playpen-sans-600.woff2) — The Playpen Sans Project Authors (TypeTogether). Instancias estáticas 400 y 600, subconjunto latino.
+- Mynerve (mynerve.woff2) — The Mynerve Project Authors. Reemplazo provisorio de "Scripter" (no está en Google Fonts).
+Texto completo de la licencia: https://openfontlicense.org

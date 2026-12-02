@@ -1,0 +1,59 @@
+---
+/**
+ * Aviso de cookies de medición. Solo existe si hay PUBLIC_META_PIXEL_ID configurado.
+ * El píxel no se carga hasta que la visitante acepta. Rechazar es tan fácil como aceptar.
+ */
+const pixelId = import.meta.env.PUBLIC_META_PIXEL_ID as string | undefined;
+---
+{pixelId && (
+  <div class="consent" id="consent" data-pixel={pixelId} role="dialog" aria-labelledby="consent-title" hidden>
+    <p id="consent-title" class="consent-title">¿Nos dejás medir las visitas?</p>
+    <p class="consent-text">
+      Usamos el píxel de Meta para saber si nuestros anuncios llegan a quien los necesita. Nunca recibe lo que elegís en el
+      recorrido ni datos de salud. <a href="/privacidad">Más información</a>
+    </p>
+    <div class="consent-actions">
+      <button type="button" class="btn btn-soft" data-consent="no">No, gracias</button>
+      <button type="button" class="btn" data-consent="si">Acepto</button>
+    </div>
+  </div>
+)}
+
+<style>
+  .consent {
+    position: fixed;
+    z-index: 30;
+    right: var(--sp-3);
+    left: var(--sp-3);
+    bottom: calc(var(--indicator-h) + var(--sp-2));
+    max-width: 26rem;
+    margin-left: auto;
+    padding: var(--sp-4);
+    border-radius: var(--r-card);
+    background: var(--papel);
+    color: var(--ciruela);
+    box-shadow: var(--sh-lift);
+    font-size: var(--fs-small);
+    --link: var(--profunda);
+    --btn-bg: var(--profunda);
+    --btn-ink: var(--papel);
+  }
+  .consent-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.1rem;
+  }
+  .consent-text {
+    margin-top: var(--sp-2);
+    line-height: 1.5;
+  }
+  .consent-actions {
+    display: flex;
+    gap: var(--sp-2);
+    margin-top: var(--sp-3);
+    justify-content: flex-end;
+  }
+  .consent .btn-soft {
+    box-shadow: inset 0 0 0 1.5px var(--ciruela);
+  }
+</style>

@@ -1,0 +1,47 @@
+---
+import Icon from './Icon.astro';
+import { waLink } from '../lib/whatsapp';
+import type { Settings } from '../lib/content';
+
+interface Props {
+  settings: Settings;
+}
+const { settings } = Astro.props;
+const surname = settings.name.split(' ').slice(-1)[0];
+---
+<header class="site-header">
+  <a class="brand" href="/" aria-label={`${settings.name}, ${settings.license}. Ir al inicio`}>
+    <span class="brand-name"><span class="full">{settings.name}</span><span class="short">Dra. {surname}</span></span>
+    <span class="brand-mp">{settings.license}</span>
+  </a>
+  <a
+    class="btn btn-wa"
+    href={waLink(settings.whatsappNumber, settings.whatsappDefault)}
+    data-wa="journey"
+    data-track="cabecera"
+    target="_blank"
+    rel="noopener"
+  >
+    <Icon name="chat" />
+    <span class="wa-long">Escribime por WhatsApp</span><span class="wa-short">WhatsApp</span>
+  </a>
+</header>
+
+<style>
+  .wa-short {
+    display: none;
+  }
+  @media (max-width: 40rem) {
+    .wa-long {
+      display: none;
+    }
+    .wa-short {
+      display: inline;
+    }
+  }
+  @media (max-height: 560px) {
+    .btn-wa {
+      min-height: 36px;
+    }
+  }
+</style>

@@ -1,0 +1,272 @@
+---
+import Station from '../layouts/Station.astro';
+import Media from '../components/Media.astro';
+import { getContent } from '../lib/content';
+
+const c = await getContent();
+const st = c.islands.find((i) => i.path === '/')!;
+const options = st.options.length
+  ? st.options.map((o) => c.symptoms.find((s) => s.slug === o.symptom)).filter((s) => !!s)
+  : c.symptoms;
+const next = c.stations[1];
+---
+<Station path="/">
+  <div class="stage hero">
+    <div class="hero-photo">
+      <Media
+        image={st.image}
+        need="Retrato de la Dra. mirando a cámara, sonriendo, plano medio, recortada sin fondo como en sus placas de Instagram. Vertical 4:5, mínimo 1600×2000 px."
+        ratio="4 / 5"
+        priority
+        sizes="(min-width: 48rem) 34vw, 72px"
+        short="Foto pendiente · retrato 4:5"
+      />
+      <span class="tag hero-tag">{c.settings.yearsOfExperience} años acompañando mujeres</span>
+    </div>
+
+    <h1 class="hero-title">
+      <span class="hero-hello accent">{st.eyebrow}</span>
+      <span class="hero-name">{st.heading}</span>
+    </h1>
+
+    <p class="hero-lead">{st.intro}</p>
+
+    <fieldset class="feel" data-feelings>
+      <legend class="feel-q">
+        {st.question}
+        <span class="feel-hint" data-feel-hint>{st.questionHint}</span>
+      </legend>
+      <div class="bubbles">
+        {options.map((s) => (
+          <label class="bubble">
+            <input type="checkbox" name="siento" value={s!.slug} />
+            <span>{s!.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+
+    <div class="hero-cta">
+      <a
+        class="btn btn-lg"
+        href={next.path}
+        data-feel-cta
+        data-empty={st.ctaLabelEmpty}
+        data-chosen={st.ctaLabel}
+      >
+        <span data-label>{st.ctaLabelEmpty}</span>
+      </a>
+    </div>
+  </div>
+</Station>
+
+<style>
+  .hero {
+    --stage-h: calc(100svh - var(--header-h) - var(--indicator-h));
+    --bubble-fs: clamp(0.875rem, min(3.7vw, 2.35svh), 1.125rem);
+    --bubble-pad: 0.42em 0.85em;
+    --bubble-gap: clamp(0.35rem, 1.1svh, 0.6rem);
+    display: grid;
+    grid-template-columns: clamp(52px, min(26vw, 13svh) - 20px, 132px) minmax(0, 1fr);
+    grid-template-areas:
+      'photo title'
+      'lead lead'
+      'feel feel'
+      'cta cta';
+    align-items: center;
+    column-gap: var(--sp-4);
+    row-gap: var(--gap-stage);
+  }
+  .hero-photo {
+    grid-area: photo;
+    position: relative;
+    align-self: center;
+  }
+  .hero-photo :global(.photo-slot),
+  .hero-photo :global(.photo) {
+    border-radius: 50%;
+    border-width: 3px;
+    aspect-ratio: 1 !important;
+  }
+  .hero-photo :global(figcaption),
+  .hero-tag {
+    display: none;
+  }
+
+  .hero-title {
+    grid-area: title;
+    line-height: 1;
+  }
+  .hero-hello {
+    display: block;
+    font-size: calc(var(--fs-lead) * 1.15);
+    color: var(--ciruela);
+    margin-bottom: 0.1em;
+  }
+  .hero-name {
+    position: relative;
+    display: inline-block;
+    font-size: clamp(1.75rem, min(8.6vw, 7.4svh), 6rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    padding-bottom: 0.12em;
+  }
+  /* el hilo: un trazo a mano debajo del nombre */
+  .hero-name::after {
+    content: '';
+    position: absolute;
+    left: 2%;
+    right: -4%;
+    bottom: -0.04em;
+    height: 0.2em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 20' preserveAspectRatio='none'%3E%3Cpath d='M3 12c40-9 70-9 104-3s64 8 98-1 62-8 92 2' fill='none' stroke='%232A6F66' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E")
+      no-repeat center / 100% 100%;
+  }
+
+  .hero-lead {
+    grid-area: lead;
+    max-width: 40ch;
+    font-size: var(--fs-body);
+    line-height: 1.45;
+  }
+
+  .feel {
+    grid-area: feel;
+  }
+  .feel-q {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.3rem, min(5.6vw, 4.2svh), 2.25rem);
+    line-height: 1.15;
+    margin-bottom: clamp(0.4rem, 1.4svh, 1rem);
+  }
+  .feel-hint {
+    display: block;
+    margin-top: 0.2em;
+    margin-left: 0;
+    font-family: var(--font-body);
+    font-weight: 400;
+    font-size: var(--fs-small);
+    color: var(--ink-soft);
+  }
+  .feel-hint:global(.is-nudge) {
+    animation: nudge 420ms var(--ease-out);
+    color: var(--ciruela);
+    font-weight: 600;
+  }
+  @keyframes nudge {
+    25% {
+      transform: translateX(-4px);
+    }
+    75% {
+      transform: translateX(4px);
+    }
+  }
+
+  .hero-cta {
+    grid-area: cta;
+  }
+  .hero-cta .btn:global(.is-chosen) {
+    background: var(--ciruela);
+  }
+
+  /* Escritorio y tablet: foto grande a la derecha */
+  @media (min-width: 48rem) and (min-height: 561px) {
+    .hero {
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      grid-template-areas:
+        'title photo'
+        'lead photo'
+        'feel photo'
+        'cta photo';
+      align-content: center;
+      column-gap: clamp(1.5rem, 5vw, 5rem);
+    }
+    .hero-photo {
+      justify-self: center;
+      width: min(100%, calc(var(--stage-h) * 0.66));
+    }
+    .hero-photo :global(.photo-slot),
+    .hero-photo :global(.photo) {
+      border-radius: var(--r-blob);
+      border-width: 6px;
+      aspect-ratio: 4 / 5 !important;
+      rotate: 2deg;
+    }
+    .hero-photo :global(figcaption),
+    .hero-tag {
+      display: inline-flex;
+    }
+    .hero-photo :global(figcaption) {
+      display: block;
+    }
+    .feel-hint {
+      display: inline-block;
+      margin-left: 0.4em;
+    }
+    .hero-tag {
+      position: absolute;
+      left: -8%;
+      top: 12%;
+      rotate: -5deg;
+      box-shadow: var(--sh-pill);
+    }
+  }
+
+  /* Pantallas bajas (celular horizontal): foto al costado, sin bajada */
+  @media (max-height: 560px) {
+    .hero {
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas:
+        'photo title'
+        'photo feel'
+        'photo cta';
+      align-content: center;
+      column-gap: clamp(1rem, 3vw, 2rem);
+      row-gap: clamp(0.35rem, 2svh, 0.9rem);
+      --bubble-fs: clamp(0.8125rem, 3.3svh, 1rem);
+      --bubble-pad: 0.36em 0.8em;
+    }
+    .hero-lead {
+      display: none;
+    }
+    .hero-photo {
+      width: clamp(90px, min(24vw, calc(var(--stage-h) * 0.62)), 220px);
+    }
+    .hero-photo :global(.photo-slot),
+    .hero-photo :global(.photo) {
+      border-radius: var(--r-blob);
+      aspect-ratio: 4 / 5 !important;
+    }
+    .hero-hello {
+      display: inline;
+      font-size: clamp(1.05rem, 5svh, 1.5rem);
+      margin-right: 0.25em;
+    }
+    .hero-name {
+      font-size: clamp(1.4rem, 8svh, 2.5rem);
+    }
+    .feel-q {
+      font-size: clamp(1.05rem, 5.4svh, 1.5rem);
+      margin-bottom: 0.4rem;
+    }
+    .feel-hint {
+      display: inline-block;
+      margin-left: 0.4em;
+    }
+    .hero-cta .btn {
+      min-height: 40px;
+      padding-block: 0.45em;
+      font-size: var(--fs-small);
+    }
+  }
+
+  /* Celulares muy chicos (320 × 568) */
+  @media (max-width: 22.5rem) and (max-height: 640px) {
+    .hero-lead {
+      font-size: 0.9375rem;
+    }
+  }
+</style>

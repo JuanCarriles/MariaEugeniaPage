@@ -1,0 +1,16 @@
+---
+import Base from './Base.astro';
+import { getContent, type Station } from '../lib/content';
+
+interface Props {
+  path: string;
+  jsonld?: Record<string, unknown>[];
+}
+const { path, jsonld } = Astro.props;
+const c = await getContent();
+const island = c.islands.find((i) => i.path === path) as Station;
+if (!island) throw new Error(`Falta la estación ${path} en el contenido`);
+---
+<Base kind="station" island={island} title={island.seo.title} description={island.seo.description} ogImage={island.seo.ogImage} jsonld={jsonld}>
+  <slot />
+</Base>

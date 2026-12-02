@@ -1,0 +1,42 @@
+---
+import Base from '../layouts/Base.astro';
+import WorldMap from '../components/WorldMap.astro';
+import { getContent } from '../lib/content';
+
+const c = await getContent();
+---
+<Base
+  kind="map"
+  color="papel"
+  title={`Mapa del recorrido · ${c.settings.name}`}
+  description="Todas las estaciones del recorrido y las páginas del sitio: tratamientos, abordaje integral, blog, consultorios y contacto."
+  footer={false}
+>
+  <h1 class="sr-only">Mapa del recorrido</h1>
+  <p class="map-hint">Tocá una isla para ir. <span class="keys">Esc para volver.</span></p>
+  <WorldMap islands={c.islands} />
+</Base>
+
+<style>
+  :global(body.is-map) {
+    background: var(--lago);
+  }
+  :global(html[data-color='papel']):has(body.is-map) {
+    background: var(--lago);
+  }
+  .map-hint {
+    position: absolute;
+    top: calc(var(--sp-1) * -1);
+    left: 50%;
+    translate: -50% 0;
+    z-index: 2;
+    font-size: var(--fs-small);
+    color: var(--ciruela);
+    white-space: nowrap;
+  }
+  @media (hover: none) {
+    .keys {
+      display: none;
+    }
+  }
+</style>

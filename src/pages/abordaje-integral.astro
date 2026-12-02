@@ -1,0 +1,95 @@
+---
+import Page from '../layouts/Page.astro';
+import Icon from '../components/Icon.astro';
+import Media from '../components/Media.astro';
+import { getContent } from '../lib/content';
+import { toHTML } from '../lib/portable-text';
+
+const c = await getContent();
+const a = c.approach;
+type IconName = 'lupa' | 'hoja' | 'raiz' | 'escudo' | 'gota' | 'suero';
+---
+<Page title={a.seo.title ?? a.title} description={a.seo.description} ogImage={a.seo.ogImage} crumb="Abordaje integral">
+  <div class="stage">
+    <header class="page-head ap-head">
+      <div>
+        <p class="crumbs"><a href="/como-trabajo">Recorrido</a> › Abordaje integral</p>
+        <h1>{a.title}</h1>
+        <p class="lead">{a.intro}</p>
+      </div>
+      <Media
+        image={a.image}
+        need="Imagen de apoyo: plantas medicinales y botánica (fitoterapia, ayurveda) sobre fondo claro, en tonos de la paleta. Horizontal 4:3."
+        ratio="4 / 3"
+        tone="agua"
+        priority
+        sizes="(min-width: 56rem) 36vw, 92vw"
+        short="Imagen · botánica 4:3"
+      />
+    </header>
+    <ul class="pillars" role="list">
+      {a.pillars.map((p) => (
+        <li class="pillar">
+          <span class="pillar-icon"><Icon name={(p.icon as IconName) || 'hoja'} size={28} /></span>
+          <h2 class="pillar-title">{p.title}</h2>
+          <p>{p.text}</p>
+        </li>
+      ))}
+    </ul>
+    <div class="prose ap-body" set:html={toHTML(a.body)} />
+    <div class="actions ap-actions">
+      <a class="btn btn-lg" href="/tratamientos">Ver los tratamientos →</a>
+      <a class="text-link" href="/como-trabajo#armamos-tu-plan">Volver a cómo trabajo</a>
+    </div>
+  </div>
+</Page>
+
+<style>
+  .ap-head {
+    display: grid;
+    gap: var(--sp-6);
+    align-items: center;
+  }
+  @media (min-width: 56rem) {
+    .ap-head {
+      grid-template-columns: 1.2fr 0.8fr;
+    }
+  }
+  .pillars {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--sp-4);
+    padding: 0;
+    margin-block: var(--sp-5);
+  }
+  .pillar {
+    display: grid;
+    gap: var(--sp-2);
+    align-content: start;
+    padding: var(--sp-5);
+    border-radius: var(--r-sticker);
+    background: var(--nube);
+  }
+  .pillar:nth-child(3n + 2) {
+    background: var(--agua);
+  }
+  .pillar-icon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: var(--r-blob);
+    background: var(--papel);
+    color: var(--profunda);
+  }
+  .pillar-title {
+    font-size: var(--fs-lead);
+  }
+  .pillar p {
+    font-size: var(--fs-small);
+    line-height: 1.5;
+  }
+  .ap-actions {
+    margin-top: var(--sp-6);
+  }
+</style>

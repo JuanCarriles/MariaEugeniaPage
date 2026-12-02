@@ -1,0 +1,25 @@
+{
+  "name": "dra-moyano-web",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sitio de marca personal de la Dra. María Eugenia Moyano: recorrido guiado estilo Prezi con Astro + Sanity.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "seed:export": "node scripts/export-seed.mjs"
+  },
+  "dependencies": {
+    "@astrojs/netlify": "^7.0.13",
+    "@astrojs/sitemap": "^3.7.7",
+    "@sanity/client": "^8.17.0",
+    "@sanity/image-url": "^2.2.0",
+    "astro": "^6.4.8"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "^6.0.0"
+  }
+}

@@ -1,0 +1,73 @@
+---
+import Page from '../../layouts/Page.astro';
+import PostCard from '../../components/PostCard.astro';
+import { getContent } from '../../lib/content';
+
+const c = await getContent();
+const cats = [...new Map(c.posts.filter((p) => p.category).map((p) => [p.category!.slug, p.category!])).values()];
+---
+<Page
+  title={`Para leer · Blog de la ${c.settings.name}`}
+  description="Notas sobre climaterio, hormonas, hábitos y terapias endovenosas, explicadas en simple."
+  crumb="Para leer"
+>
+  <div class="stage">
+    <header class="page-head">
+      <p class="crumbs"><a href="/te-entiendo">Recorrido</a> › Para leer</p>
+      <h1>Para leer con calma</h1>
+      <p class="lead">Lo que más me preguntan en consulta, explicado en simple. No reemplaza tu consulta: la acompaña.</p>
+      <p class="for-you note" data-blog-for hidden></p>
+    </header>
+    {cats.length > 1 && (
+      <ul class="cats" role="list" aria-label="Temas">
+        {cats.map((cat) => <li class="tag">{cat.title}</li>)}
+      </ul>
+    )}
+    <ul class="posts" role="list" data-posts>
+      {c.posts.map((p) => (
+        <li data-treatments={p.treatments.join(' ')}><PostCard p={p} /></li>
+      ))}
+    </ul>
+  </div>
+</Page>
+
+<script>
+  // Si eligió síntomas en el recorrido, primero las notas relacionadas (solo en su navegador).
+  import { recommended } from '../../scripts/journey';
+  function order() {
+    const list = document.querySelector<HTMLElement>('[data-posts]');
+    if (!list) return;
+    const top = recommended().slice(0, 2).map((t) => t.slug);
+    if (!top.length) return;
+    const items = [...list.children] as HTMLElement[];
+    items
+      .filter((li) => top.some((s) => (li.dataset.treatments || '').split(' ').includes(s)))
+      .reverse()
+      .forEach((li) => list.prepend(li));
+    const note = document.querySelector<HTMLElement>('[data-blog-for]');
+    if (note) {
+      note.textContent = 'Arriba, las notas que tienen que ver con lo que me contaste.';
+      note.hidden = false;
+    }
+  }
+  document.addEventListener('astro:page-load', order);
+</script>
+
+<style>
+  .cats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    padding: 0;
+    margin-bottom: var(--sp-5);
+  }
+  .posts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: var(--sp-4);
+    padding: 0;
+  }
+  .for-you {
+    margin-top: var(--sp-3);
+  }
+</style>

@@ -1,0 +1,20 @@
+---
+import Base from './Base.astro';
+import { getContent, type Img } from '../lib/content';
+import { islandForPath } from '../lib/world';
+
+interface Props {
+  title: string;
+  description?: string;
+  ogImage?: Img;
+  crumb?: string;
+  jsonld?: Record<string, unknown>[];
+  noindex?: boolean;
+}
+const props = Astro.props;
+const c = await getContent();
+const island = islandForPath(c.islands, Astro.url.pathname) as (typeof c.islands)[number] | undefined;
+---
+<Base kind="page" island={island} color="papel" {...props}>
+  <slot />
+</Base>

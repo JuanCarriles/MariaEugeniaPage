@@ -1,0 +1,50 @@
+---
+/** Íconos de línea propios (24×24, trazo 1.75, puntas redondeadas). Sin emojis ni logos de terceros. */
+interface Props {
+  name: keyof typeof ICONS;
+  size?: number;
+  label?: string;
+  class?: string;
+}
+const ICONS = {
+  chat: '<path d="M4 18.5V7.5A3.5 3.5 0 0 1 7.5 4h9A3.5 3.5 0 0 1 20 7.5v6a3.5 3.5 0 0 1-3.5 3.5H9l-5 3.5z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/>',
+  map: '<path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20z"/><path d="M9 4v13.5M15 6.5V20"/>',
+  back: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  arrow: '<path d="M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5"/>',
+  pin: '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  escucho: '<path d="M4 14.5V7a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3H8z"/><path d="M17 9h.5a2.5 2.5 0 0 1 2.5 2.5V19l-3.5-2.5H12a2.5 2.5 0 0 1-2.4-1.8"/>',
+  lupa: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/><path d="M8 10.5h5M10.5 8v5"/>',
+  plan: '<rect x="5" y="4.5" width="14" height="16" rx="3"/><path d="M9 4.5V3.5h6v1"/><path d="M9 11l2 2 4-4M9 16.5h6"/>',
+  acompano: '<path d="M3.5 15c3-6 6-6 8.5-3s5.5 3 8.5-3"/><path d="M3.5 19c3-6 6-6 8.5-3s5.5 3 8.5-3" opacity=".55"/>',
+  hoja: '<path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15z"/><path d="M5 19 13 11"/>',
+  raiz: '<path d="M12 3v8"/><path d="M12 11c-4 0-6 2-6 5M12 11c4 0 6 2 6 5M12 11v9M9 20c1-1 2-2 3-2s2 1 3 2"/>',
+  escudo: '<path d="M12 3.5 19 6v5.5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  gota: '<path d="M12 3.5s6 6.4 6 10.5a6 6 0 0 1-12 0c0-4.1 6-10.5 6-10.5z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>',
+  suero: '<path d="M8 3.5h8v7.5a4 4 0 0 1-8 0z"/><path d="M8 7.5h8M12 15v3.5M10 21h4"/>',
+  ola: '<path d="M3 9c2.5-2.5 4.5-2.5 6 0s3.5 2.5 6 0 4-2.5 6 0"/><path d="M3 15c2.5-2.5 4.5-2.5 6 0s3.5 2.5 6 0 4-2.5 6 0"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7 7.5 6 7.5-6"/>',
+  instagram: '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.8"/><circle cx="16.8" cy="7.2" r=".6" fill="currentColor"/>',
+  edit: '<path d="M4.5 19.5 5.5 15 15.5 5a2.1 2.1 0 0 1 3 3l-10 10z"/><path d="m13.5 7 3 3"/>',
+  libro: '<path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/>',
+} as const;
+const { name, size = 24, label, class: cls } = Astro.props;
+---
+<svg
+  class={cls}
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden={label ? undefined : 'true'}
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  focusable="false"
+  set:html={ICONS[name]}
+/>

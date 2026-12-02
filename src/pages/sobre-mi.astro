@@ -1,0 +1,258 @@
+---
+import Station from '../layouts/Station.astro';
+import Media from '../components/Media.astro';
+import { getContent } from '../lib/content';
+
+const c = await getContent();
+const st = c.islands.find((i) => i.path === '/sobre-mi')!;
+const next = c.stations[c.stations.findIndex((s) => s.id === st.id) + 1];
+const photoNeeds: Record<string, { need: string; tone: 'agua' | 'orquidea' | 'nube' | 'papel'; short: string }> = {
+  'el-mar': { need: 'Imagen de apoyo: mar o agua en calma, luz suave, tonos agua y verde laguna (Unsplash/Pexels, licencia libre). Vertical 4:5.', tone: 'agua', short: 'Imagen · mar 4:5' },
+  'un-desvio': { need: 'Foto de la Dra. en época de estudiante o detalle de libros/apuntes de medicina, sin estetoscopio. Vertical 4:5.', tone: 'nube', short: 'Foto · estudios 4:5' },
+  'me-enamore': { need: 'Foto de la Dra. conversando en el consultorio, sonriendo, luz natural. Vertical 4:5.', tone: 'orquidea', short: 'Foto · consultorio 4:5' },
+  'lo-que-faltaba': { need: 'Imagen de apoyo: plantas medicinales y botánica (fitoterapia), fondo claro. Vertical 4:5.', tone: 'agua', short: 'Imagen · botánica 4:5' },
+  hoy: { need: 'Retrato de la Dra. recortada sin fondo, de cuerpo medio, mirando a cámara (como en sus placas). Vertical 4:5.', tone: 'orquidea', short: 'Foto · retrato 4:5' },
+};
+const lastScene = st.scenes[st.scenes.length - 1]?.anchor;
+---
+<Station path="/sobre-mi">
+  <div class="stage about" data-scenes>
+    <div class="about-top">
+    <h1 class="about-kicker accent">{st.heading}</h1>
+    <ol class="about-dots" role="list" aria-label="Partes de la historia">
+      {st.scenes.map((s, i) => (
+        <li>
+          <a href={`#${s.anchor}`} data-scene-go data-scene-dot class:list={['adot', { 'is-current': i === 0 }]}>
+            <span class="sr-only">{s.label}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+    </div>
+
+    {st.scenes.map((s, i) => {
+      const last = s.anchor === lastScene;
+      const nextScene = st.scenes[i + 1];
+      const quote = !s.text;
+      const p = photoNeeds[s.anchor] ?? photoNeeds.hoy;
+      return (
+        <section class:list={['scene', 'about-scene', { 'is-quote': quote }]} id={s.anchor} data-scene aria-label={s.label}>
+          <div class="about-media">
+            <Media image={s.image} need={p.need} tone={p.tone} short={p.short} ratio="4 / 5" sizes="(min-width: 48rem) 30vw, 40vw" />
+          </div>
+          <div class="about-copy">
+            {quote ? (
+              <blockquote class="about-quote">
+                <p tabindex="-1" data-focus>{s.heading}</p>
+              </blockquote>
+            ) : (
+              <>
+                <h2 class="about-h" tabindex="-1">{s.heading}</h2>
+                <p class="about-text">{s.text}</p>
+              </>
+            )}
+            {last && (
+              <>
+                <ul class="creds" role="list">
+                  {c.credentials.map((cr) => (
+                    <li>
+                      <strong>{cr.title}</strong>
+                      <span>{[cr.institution, cr.year].filter(Boolean).join(' · ')}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p class="sign">
+                  <span class="accent sign-name">{c.settings.firstName}</span>
+                  <span class="tag">{c.settings.profession} · {c.settings.license}</span>
+                </p>
+              </>
+            )}
+            <div class="actions">
+              {last ? (
+                <a class="btn btn-lg" href={next.path}>{st.ctaLabel}</a>
+              ) : (
+                <a class="btn btn-lg" href={`#${nextScene.anchor}`} data-scene-go>{s.ctaLabel ?? `${nextScene.label} →`}</a>
+              )}
+            </div>
+          </div>
+        </section>
+      );
+    })}
+  </div>
+</Station>
+
+<style>
+  .about {
+    display: grid;
+    gap: var(--gap-stage);
+  }
+  .about-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+  }
+  .about-dots {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+  }
+  .adot {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+  }
+  .adot::after {
+    content: '';
+    width: 28px;
+    height: 6px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--profunda) 25%, transparent);
+  }
+  .about-dots li a {
+    width: 32px;
+  }
+  .adot:global(.is-past)::after {
+    background: var(--profunda);
+  }
+  .adot:global(.is-current)::after {
+    background: var(--orquidea);
+    box-shadow: inset 0 0 0 1.5px var(--ciruela);
+  }
+
+  .about-scene {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(1.2rem, 5vw, 4.5rem);
+    align-items: center;
+  }
+  .about-media {
+    width: min(100%, calc((100svh - var(--header-h) - var(--indicator-h)) * 0.62));
+    justify-self: center;
+  }
+  .about-media :global(.photo-slot),
+  .about-media :global(.photo) {
+    rotate: -2deg;
+  }
+  .about-scene:nth-of-type(even) .about-media :global(.photo-slot) {
+    rotate: 2deg;
+  }
+  .about-copy {
+    display: grid;
+    gap: clamp(0.5rem, 1.8svh, 1.1rem);
+    justify-items: start;
+  }
+  .about-kicker {
+    font-size: calc(var(--fs-lead) * 1.2);
+    line-height: 1;
+  }
+  .about-h {
+    font-size: var(--fs-title);
+    line-height: 1.1;
+  }
+  .about-h:focus,
+  .about-quote p:focus {
+    outline: none;
+  }
+  .about-text {
+    font-size: calc(var(--fs-body) * 1.05);
+    max-width: 40ch;
+  }
+  .about-quote p {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.4rem, min(4.8vw, 5svh), 2.6rem);
+    line-height: 1.15;
+    max-width: 22ch;
+  }
+  .about-quote p::before {
+    content: '“';
+    display: block;
+    font-family: var(--font-accent);
+    color: var(--orquidea);
+    font-size: 2em;
+    line-height: 0.5;
+    margin-bottom: 0.1em;
+  }
+  .creds {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    font-size: var(--fs-small);
+    line-height: 1.3;
+  }
+  .creds li {
+    display: grid;
+    padding-left: 1.1rem;
+    position: relative;
+  }
+  .creds li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.45em;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--orquidea);
+  }
+  .creds span {
+    color: var(--ink-soft);
+  }
+  .sign {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1rem;
+  }
+  .sign-name {
+    font-size: calc(var(--fs-lead) * 1.5);
+    color: var(--profunda);
+    line-height: 1;
+  }
+
+  @media (max-width: 47.99rem) {
+    .about-scene {
+      grid-template-columns: 1fr;
+    }
+    .about-media {
+      width: min(52%, calc((100svh - var(--header-h) - var(--indicator-h)) * 0.28));
+      justify-self: start;
+    }
+    .about-scene#hoy .about-media {
+      display: none;
+    }
+  }
+  @media (max-height: 640px) and (max-width: 47.99rem) {
+    .about-media {
+      display: none;
+    }
+  }
+  @media (max-height: 560px) {
+    .about-scene {
+      grid-template-columns: minmax(0, 0.45fr) minmax(0, 1.55fr);
+    }
+    .about-media {
+      width: min(100%, calc((100svh - var(--header-h) - var(--indicator-h)) * 0.6));
+    }
+    .creds {
+      grid-template-columns: 1fr 1fr;
+      font-size: 0.8125rem;
+    }
+    .about-dots {
+      display: none;
+    }
+  }
+  @media (max-width: 47.99rem) and (max-height: 760px) {
+    .creds {
+      font-size: 0.875rem;
+    }
+    .creds span {
+      display: none;
+    }
+  }
+</style>

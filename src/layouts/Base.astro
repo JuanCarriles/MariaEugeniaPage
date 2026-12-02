@@ -1,0 +1,146 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Indicator from '../components/Indicator.astro';
+import World from '../components/World.astro';
+import Footer from '../components/Footer.astro';
+import Consent from '../components/Consent.astro';
+import { getContent, clientData, type Station, type Img } from '../lib/content';
+import { ISLAND_FILL } from '../lib/world';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogImage?: Img;
+  island?: Station;
+  kind: 'station' | 'page' | 'map';
+  color?: Station['color'];
+  crumb?: string;
+  jsonld?: Record<string, unknown>[];
+  noindex?: boolean;
+  footer?: boolean;
+}
+
+const c = await getContent();
+const { settings } = c;
+const {
+  title = settings.defaultSeo.title ?? settings.name,
+  description = settings.defaultSeo.description ?? settings.coreMessage,
+  ogImage,
+  island,
+  kind,
+  color = island?.color ?? 'papel',
+  crumb,
+  jsonld = [],
+  noindex = false,
+  footer = kind !== 'station',
+} = Astro.props;
+
+const site = Astro.site ?? new URL('https://dramoyano.com.ar');
+const canonical = new URL(Astro.url.pathname.replace(/\/$/, '') || '/', site).href;
+const og = ogImage?.url ? `${ogImage.url}?w=1200&h=630&fit=crop&fm=jpg` : new URL('/og-default.png', site).href;
+const parent = island?.branchFrom ? c.islands.find((i) => i.id === island.branchFrom) : undefined;
+const parentStation = parent?.kind === 'page' && parent.branchFrom ? c.islands.find((i) => i.id === parent.branchFrom) : parent;
+
+const physician = {
+  '@context': 'https://schema.org',
+  '@type': 'Physician',
+  '@id': new URL('/#medica', site).href,
+  name: settings.name,
+  description: settings.coreMessage,
+  url: site.href,
+  telephone: `+${settings.whatsappNumber}`,
+  medicalSpecialty: ['Gynecologic', 'Obstetric'],
+  identifier: { '@type': 'PropertyValue', propertyID: 'Matrícula Provincial (Tucumán)', value: settings.license },
+  sameAs: [`https://www.instagram.com/${settings.instagram}/`],
+  areaServed: { '@type': 'AdministrativeArea', name: 'Tucumán, Argentina' },
+  address: c.locations.map((l) => ({
+    '@type': 'PostalAddress',
+    streetAddress: l.address,
+    addressLocality: l.city,
+    addressRegion: l.province,
+    addressCountry: 'AR',
+  })),
+};
+const data = clientData(c);
+---
+<!doctype html>
+<html lang="es-AR" data-color={color}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta name="theme-color" content={ISLAND_FILL[color]} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:type" content={kind === 'page' && Astro.url.pathname.startsWith('/blog/') ? 'article' : 'website'} />
+    <meta property="og:locale" content="es_AR" />
+    <meta property="og:site_name" content={settings.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preload" href="/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/playpen-sans-400.woff2" as="font" type="font/woff2" crossorigin />
+
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
+    <script type="application/ld+json" set:html={JSON.stringify([physician, ...jsonld])} />
+    <ClientRouter fallback="swap" />
+  </head>
+  <body class={`is-${kind}`} data-island={island?.id ?? ''} data-kind={kind}>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <World />
+    <Header settings={settings} />
+    <main id="contenido" tabindex="-1">
+      <slot />
+      {footer && <Footer settings={settings} />}
+    </main>
+    <Indicator
+      stations={c.stations}
+      current={island}
+      mode={kind}
+      parent={parentStation}
+      crumb={crumb}
+    />
+    {kind === 'station' && (
+      <p class="legal-mini">
+        {settings.license} · {settings.disclaimer}
+      </p>
+    )}
+    <Consent />
+    <script type="application/json" id="mm-data" set:html={JSON.stringify(data)} />
+    <script>
+      import '../scripts/app';
+    </script>
+  </body>
+</html>
+
+<style>
+  .legal-mini {
+    display: none;
+  }
+  @media (min-width: 64rem) and (min-height: 700px) {
+    .legal-mini {
+      display: block;
+      position: fixed;
+      left: var(--pad-inline);
+      bottom: calc(var(--indicator-h) / 2 - 0.6em);
+      z-index: 3;
+      max-width: calc(50vw - 300px);
+      font-size: 0.8125rem;
+      line-height: 1.3;
+      color: var(--ink-soft);
+    }
+  }
+</style>

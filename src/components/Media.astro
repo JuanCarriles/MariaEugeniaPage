@@ -1,0 +1,55 @@
+---
+/**
+ * Imagen de Sanity (Astro <Picture>: AVIF/WebP, srcset, ancho y alto explícitos)
+ * o, si todavía no hay foto cargada, un marcador con la descripción exacta de la foto que hace falta.
+ */
+import { Picture } from 'astro:assets';
+import type { Img } from '../lib/content';
+
+interface Props {
+  image?: Img;
+  /** Descripción de la foto pendiente (se muestra en el marcador y queda como alt provisorio). */
+  need: string;
+  ratio?: string;
+  sizes?: string;
+  priority?: boolean;
+  class?: string;
+  tone?: 'orquidea' | 'agua' | 'nube' | 'papel';
+  short?: string;
+}
+const { image, need, ratio = '4 / 5', sizes = '(min-width: 64rem) 40vw, 90vw', priority = false, class: cls, tone = 'orquidea', short } = Astro.props;
+const tones = { orquidea: 'var(--orquidea-suave)', agua: 'var(--agua)', nube: 'var(--nube)', papel: 'var(--papel)' };
+const widths = [320, 480, 640, 960, 1280].filter((w) => !image || w <= image.width);
+---
+{image ? (
+  <Picture
+    src={image.url}
+    width={image.width}
+    height={image.height}
+    alt={image.alt}
+    formats={['avif', 'webp']}
+    widths={widths.length ? widths : [image.width]}
+    sizes={sizes}
+    loading={priority ? 'eager' : 'lazy'}
+    fetchpriority={priority ? 'high' : 'auto'}
+    decoding={priority ? 'sync' : 'async'}
+    class:list={['photo', cls]}
+    style={`aspect-ratio:${ratio}`}
+  />
+) : (
+  <figure
+    class:list={['photo-slot', cls]}
+    style={`--ratio:${ratio};--slot-bg:${tones[tone]}`}
+    data-foto-pendiente={need}
+    title={`Foto pendiente: ${need}`}
+  >
+    <svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+      <path d="M60 104C60 70 64 46 78 20" />
+      <path d="M62 78c-14-2-26-12-30-28 16 0 27 10 30 28z" />
+      <path d="M66 58c10-4 22-2 30 8-12 6-24 4-30-8z" />
+      <path d="M71 38c-8-6-10-16-6-24 9 4 12 14 6 24z" />
+      <path d="M40 104h40" />
+    </svg>
+    <figcaption>{short ?? `Foto pendiente · ${ratio.replace(/\s/g, '')}`}</figcaption>
+  </figure>
+)}

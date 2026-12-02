@@ -1,0 +1,205 @@
+---
+import Station from '../layouts/Station.astro';
+import Icon from '../components/Icon.astro';
+import { getContent } from '../lib/content';
+
+const c = await getContent();
+const st = c.islands.find((i) => i.path === '/como-trabajo')!;
+const next = c.stations[c.stations.findIndex((s) => s.id === st.id) + 1];
+const icons = ['escucho', 'lupa', 'plan', 'acompano'] as const;
+---
+<Station path="/como-trabajo">
+  <div class="stage how" data-scenes>
+    <h1 class="how-title">{st.heading}</h1>
+
+    <!-- Las 4 etapas en orden: aquí la numeración es información (es un proceso) -->
+    <ol class="steps" role="list" aria-label="Etapas">
+      {st.scenes.map((s, i) => (
+        <li>
+          <a href={`#${s.anchor}`} data-scene-go data-scene-dot class:list={['step', { 'is-current': i === 0 }]}>
+            <span class="step-dot" aria-hidden="true">{i + 1}</span>
+            <span class="step-label">{s.label}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+
+    {st.scenes.map((s, i) => {
+      const last = i === st.scenes.length - 1;
+      const nextScene = st.scenes[i + 1];
+      return (
+        <section class="scene how-scene" id={s.anchor} data-scene aria-labelledby={`h-${s.anchor}`}>
+          <div class="how-icon" aria-hidden="true"><Icon name={icons[i] ?? 'hoja'} size={48} /></div>
+          <div class="how-copy">
+            <p class="how-count">{i + 1} de {st.scenes.length}</p>
+            <h2 id={`h-${s.anchor}`} class="how-h" tabindex="-1">{s.heading}</h2>
+            <p class="how-text">{s.text}</p>
+            <div class="actions">
+              {last ? (
+                <>
+                  <a class="btn btn-lg" href={next.path}>{st.ctaLabel}</a>
+                  {st.secondaryLink && <a class="text-link" href={st.secondaryLink.path}>{st.secondaryLink.label}</a>}
+                </>
+              ) : (
+                <a class="btn btn-lg" href={`#${nextScene.anchor}`} data-scene-go>{s.ctaLabel ?? `${nextScene.label} →`}</a>
+              )}
+            </div>
+          </div>
+        </section>
+      );
+    })}
+  </div>
+</Station>
+
+<style>
+  .how {
+    display: grid;
+    gap: var(--gap-stage);
+  }
+  .how-title {
+    font-size: calc(var(--fs-lead) * 1.1);
+    color: var(--ink-soft);
+  }
+  .steps {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+  }
+  /* el hilo que une las etapas */
+  .steps::before {
+    content: '';
+    position: absolute;
+    left: 12%;
+    right: 12%;
+    top: 18px;
+    height: 10px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 10'%3E%3Cpath d='M0 5c5-5 10-5 15 0s10 5 15 0 7-4 10-2' fill='none' stroke='%232A6F66' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")
+      repeat-x center / 40px 10px;
+    opacity: 0.6;
+  }
+  .step {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.3rem;
+    color: var(--ink);
+    text-decoration: none;
+    text-align: center;
+  }
+  .step-dot {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--papel);
+    box-shadow: inset 0 0 0 2px var(--profunda);
+    font-family: var(--font-display);
+    font-weight: 600;
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+  .step:global(.is-past) .step-dot {
+    background: var(--profunda);
+    color: var(--papel);
+  }
+  .step:global(.is-current) .step-dot {
+    background: var(--orquidea);
+    box-shadow:
+      inset 0 0 0 2.5px var(--ciruela),
+      0 0 0 4px var(--papel);
+    transform: scale(1.12);
+  }
+  .step-label {
+    font-size: var(--fs-small);
+    line-height: 1.2;
+  }
+  .step:global(.is-current) .step-label {
+    font-weight: 600;
+  }
+
+  .how-scene {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: clamp(1rem, 4vw, 3rem);
+    align-items: center;
+    padding: clamp(1rem, 3svh, 2.2rem);
+    border-radius: var(--r-sticker);
+    background: var(--papel);
+    border: var(--sticker-border);
+    box-shadow: var(--sh-sticker);
+  }
+  .how-icon {
+    display: grid;
+    place-items: center;
+    width: clamp(72px, 14svh, 140px);
+    aspect-ratio: 1;
+    border-radius: var(--r-blob);
+    background: var(--agua);
+    color: var(--profunda);
+  }
+  .how-icon :global(svg) {
+    width: 50%;
+    height: 50%;
+  }
+  .how-copy {
+    display: grid;
+    gap: clamp(0.4rem, 1.4svh, 0.9rem);
+    justify-items: start;
+  }
+  .how-count {
+    font-size: var(--fs-small);
+    color: var(--tinta-suave);
+    font-weight: 600;
+  }
+  .how-h {
+    font-size: var(--fs-title);
+    line-height: 1.1;
+  }
+  .how-h:focus {
+    outline: none;
+  }
+  .how-text {
+    max-width: 46ch;
+    font-size: var(--fs-body);
+  }
+  .how-scene .actions {
+    margin-top: var(--sp-2);
+  }
+
+  @media (max-width: 40rem) {
+    .how-scene {
+      grid-template-columns: 1fr;
+    }
+    .how-icon {
+      width: 64px;
+    }
+    .step-label {
+      font-size: 0.8125rem;
+    }
+  }
+  @media (max-height: 560px) {
+    .how-icon {
+      display: none;
+    }
+    .how-scene {
+      grid-template-columns: 1fr;
+      padding: 0.8rem 1.2rem;
+    }
+    .how-title {
+      display: none;
+    }
+    .step-dot {
+      width: 30px;
+      height: 30px;
+    }
+    .steps::before {
+      top: 14px;
+    }
+  }
+  /* Sin JS las escenas se apilan y se leen con scroll */
+  :global(:root:not(.js)) .how-scene + .how-scene {
+    margin-top: var(--sp-4);
+  }
+</style>

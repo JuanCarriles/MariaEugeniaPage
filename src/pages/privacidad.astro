@@ -1,0 +1,17 @@
+---
+import Page from '../layouts/Page.astro';
+import { getContent } from '../lib/content';
+import { toHTML } from '../lib/portable-text';
+
+const c = await getContent();
+const p = c.privacy;
+---
+<Page title={p.seo.title ?? 'Política de privacidad'} description={p.seo.description} crumb="Privacidad">
+  <article class="stage">
+    <header class="page-head">
+      <h1>{p.title}</h1>
+      {p.updated && <p class="note">Última actualización: <time datetime={p.updated}>{p.updated}</time></p>}
+    </header>
+    <div class="prose" set:html={toHTML(p.body)} />
+  </article>
+</Page>

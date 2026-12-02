@@ -1,0 +1,96 @@
+---
+import Icon from './Icon.astro';
+import { waLink } from '../lib/whatsapp';
+import type { Settings } from '../lib/content';
+
+interface Props {
+  settings: Settings;
+}
+const { settings } = Astro.props;
+const year = new Date().getFullYear();
+const hasPixel = Boolean(import.meta.env.PUBLIC_META_PIXEL_ID);
+---
+<footer class="site-footer">
+  <div class="stage footer-grid">
+    <div>
+      <p class="f-name">{settings.name}</p>
+      <p>{settings.profession} · <strong>{settings.license}</strong></p>
+      <p class="f-disclaimer">{settings.disclaimer}</p>
+      <p class="note">Toda indicación de un tratamiento surge de una consulta previa.</p>
+    </div>
+    <ul class="f-links" role="list">
+      <li>
+        <a href={waLink(settings.whatsappNumber, settings.whatsappDefault)} data-wa="journey" data-track="pie" target="_blank" rel="noopener">
+          <Icon name="chat" size={18} /> WhatsApp {settings.whatsappDisplay}
+        </a>
+      </li>
+      <li>
+        <a href={`https://www.instagram.com/${settings.instagram}/`} target="_blank" rel="noopener">
+          <Icon name="instagram" size={18} /> @{settings.instagram}
+        </a>
+      </li>
+      <li><a href="/mapa"><Icon name="map" size={18} /> Mapa del sitio</a></li>
+      <li><a href="/privacidad">Política de privacidad</a></li>
+      {hasPixel && <li><button type="button" class="f-cookies" data-consent-open>Preferencias de cookies</button></li>}
+    </ul>
+  </div>
+  <p class="stage f-copy">© {year} {settings.name}. Sitio sin precios ni promesas de resultados.</p>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: var(--sp-7);
+    padding-block: var(--sp-6) var(--sp-4);
+    background: var(--nube);
+    color: var(--ciruela);
+    border-radius: 48px 48px 0 0;
+    font-size: var(--fs-small);
+    --link: var(--ciruela);
+    --ink-soft: var(--tinta-suave);
+  }
+  .footer-grid {
+    display: grid;
+    gap: var(--sp-5);
+  }
+  @media (min-width: 48rem) {
+    .footer-grid {
+      grid-template-columns: 1.4fr 1fr;
+    }
+  }
+  .f-name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: var(--fs-lead);
+  }
+  .f-disclaimer {
+    margin-top: var(--sp-3);
+    font-weight: 600;
+  }
+  .f-links {
+    display: grid;
+    gap: var(--sp-2);
+    align-content: start;
+  }
+  .f-links a,
+  .f-cookies {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    min-height: 32px;
+    color: var(--ciruela);
+  }
+  .f-cookies {
+    background: none;
+    border: 0;
+    padding: 0;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+    font-size: inherit;
+  }
+  .f-copy {
+    margin-top: var(--sp-5);
+    font-size: 0.8125rem;
+    color: var(--tinta-suave);
+  }
+</style>

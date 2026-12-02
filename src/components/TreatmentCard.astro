@@ -1,0 +1,70 @@
+---
+import Media from './Media.astro';
+import type { Treatment } from '../lib/content';
+
+interface Props {
+  t: Treatment;
+}
+const { t } = Astro.props;
+---
+<a class="tcard" href={`/tratamientos/${t.slug}`}>
+  <Media
+    image={t.image}
+    need={`Imagen de apoyo para ${t.title}: ${t.slug.includes('endovenoso') ? 'el sillón de sueroterapia en el consultorio, sin agujas en primer plano' : t.slug.includes('climaterio') ? 'plantas medicinales y botánica, luz suave' : 'detalle cálido del consultorio o texturas suaves en la paleta'}. Horizontal 4:3.`}
+    ratio="4 / 3"
+    tone={t.featured ? 'orquidea' : 'agua'}
+    sizes="(min-width: 64rem) 30vw, 90vw"
+    short="Imagen pendiente · 4:3"
+  />
+  <span class="tcard-body">
+    {t.featured && <span class="tag">Destacado</span>}
+    <span class="tcard-title">{t.title}</span>
+    <span class="tcard-summary">{t.summary}</span>
+    <span class="tcard-more">Conocer {t.title.charAt(0).toLowerCase() + t.title.slice(1)} →</span>
+  </span>
+</a>
+
+<style>
+  .tcard {
+    display: grid;
+    gap: var(--sp-3);
+    align-content: start;
+    padding: var(--sp-3);
+    border-radius: var(--r-sticker);
+    background: var(--nube);
+    color: var(--ciruela);
+    text-decoration: none;
+    box-shadow: var(--sh-sticker);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+  .tcard:hover {
+    transform: translateY(-3px) rotate(-0.4deg);
+  }
+  .tcard :global(.photo-slot),
+  .tcard :global(.photo) {
+    border-radius: 22px;
+  }
+  .tcard-body {
+    display: grid;
+    gap: 0.35rem;
+    justify-items: start;
+    padding: 0 var(--sp-2) var(--sp-2);
+  }
+  .tcard-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: var(--fs-lead);
+    line-height: 1.15;
+  }
+  .tcard-summary {
+    font-size: var(--fs-small);
+    line-height: 1.5;
+  }
+  .tcard-more {
+    font-weight: 600;
+    font-size: var(--fs-small);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+</style>
