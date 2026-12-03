@@ -181,7 +181,7 @@ export function getContent(): Promise<Content> {
     // Resguardo: si el dataset todavía está vacío (no se importó la semilla), el sitio no se rompe.
     if (!docs.some((d) => d._type === 'journeyStation')) {
       console.warn(
-        `[contenido] El dataset "${dataset}" de Sanity no tiene estaciones publicadas (o es privado y falta SANITY_READ_TOKEN): se usa el contenido semilla. ` +
+        `[contenido] El dataset "${dataset}" de Sanity no tiene estaciones publicadas o falta SANITY_READ_TOKEN (sin token, Sanity no muestra los documentos con punto en el ID): se usa el contenido semilla. ` +
           'Importalo con: npm run seed:export y luego, en studio/, npx sanity dataset import seed/seed.ndjson ' + dataset + ' --missing',
       );
       return resolve(seedDocuments as Raw[], new Map());
