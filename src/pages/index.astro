@@ -416,9 +416,9 @@ const SLIDE_SECONDS = 6;
   }
 
   /* ── Pelotitas flotantes: los tratamientos ──
-     Solo aparecen donde hay lugar libre: en los márgenes laterales (pantallas anchas) o en las
-     franjas vacías de arriba y abajo (celulares altos y tablets). journey.ts las oculta si
-     alguna llegara a tapar el contenido. */
+     Aparecen en los márgenes laterales (pantallas anchas), en las franjas vacías de arriba y
+     abajo (tablets) o en una fila debajo de los botones (celulares). journey.ts las oculta si
+     alguna llegara a tapar el contenido o a salirse de la pantalla. */
   .orbs {
     display: none;
   }
@@ -628,7 +628,7 @@ const SLIDE_SECONDS = 6;
     }
   }
 
-  /* Celulares altos y tablets: en las franjas libres de arriba y de abajo */
+  /* Tablets (y celulares muy altos, si la regla de abajo no aplica): en las franjas libres de arriba y de abajo */
   @media (max-width: 79.49rem) and (min-height: 780px) {
     .orbs {
       display: block;
@@ -666,6 +666,52 @@ const SLIDE_SECONDS = 6;
     }
     .orb {
       --dy: 4px;
+    }
+  }
+
+  /* Celulares (vertical): las cuatro en una fila, debajo de los botones.
+     Va después de la regla de las franjas y la reemplaza. */
+  @media (max-width: 47.99rem) and (min-height: 561px) {
+    .hero {
+      --orb-gap: 8px;
+      --orb: clamp(60px, calc((100vw - 2 * var(--pad-inline) - 3 * var(--orb-gap)) / 4), 92px);
+      grid-template-areas:
+        'photo title'
+        'lead lead'
+        'feel feel'
+        'cta cta'
+        'orbs orbs';
+    }
+    .orbs {
+      grid-area: orbs;
+      display: flex;
+      justify-content: space-between;
+      gap: var(--orb-gap);
+      margin: 0;
+      padding: 0 0 6px;
+      list-style: none;
+    }
+    .orb-slot,
+    .orb-slot:not(.is-featured) {
+      --size: var(--orb);
+      --orb-group: todas; /* la fila va completa o no va */
+      position: relative;
+      inset: auto;
+    }
+    .orb {
+      /* 0.15 × el tamaño: "Regenerativa" entra en una línea aun en las de 66 px */
+      font-size: clamp(0.625rem, calc(var(--orb) * 0.15), 0.875rem);
+      hyphens: auto;
+      --dx: 0px;
+      --dy: -3px;
+    }
+  }
+
+  /* Celulares más bajos: sin la bajada, para que entre la fila de tratamientos sin scroll
+     (la frase se sigue viendo en pantallas más altas y queda en la descripción para Google) */
+  @media (max-width: 47.99rem) and (min-height: 561px) and (max-height: 740px) {
+    .hero-lead {
+      display: none;
     }
   }
 
