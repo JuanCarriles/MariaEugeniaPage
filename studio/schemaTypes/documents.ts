@@ -348,7 +348,7 @@ export const treatment = defineType({
     {
       ...orderField,
       group: 'resumen',
-      description: 'Los números más chicos aparecen primero. Los primeros 6 son las pelotitas del inicio.',
+      description: 'Los números más chicos aparecen primero: en las pelotitas del inicio, en el mapa y en la lista de tratamientos.',
     },
     defineField({ name: 'summary', title: 'Resumen', type: 'text', rows: 2, group: 'resumen' }),
     { ...imageField('image', 'Imagen principal'), group: 'resumen' },

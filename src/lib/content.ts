@@ -6,7 +6,7 @@
  */
 import { createClient } from '@sanity/client';
 import { seedDocuments } from '../data/seed';
-import { treatmentIsletSpots, type IslandColor, type IslandInput } from './world';
+import type { IslandColor, IslandInput } from './world';
 
 type Raw = Record<string, any> & { _id: string; _type: string };
 
@@ -252,11 +252,10 @@ function resolve(docs: Raw[], assets: Map<string, Raw>): Content {
   // Así un tratamiento nuevo aparece en el mapa sin tocar nada más. (Las islas que existían a mano
   // para /tratamientos/... se ignoran: quedan en Sanity pero ya no se usan.)
   const hub = authored.find((i) => i.path === '/tratamientos');
-  const spots = treatmentIsletSpots(treatments.length);
   const treatmentIslands: Station[] = hub
     ? treatments.map((t, i) => ({
         id: `island.t-${t.slug}`, path: `/tratamientos/${t.slug}`, title: t.shortTitle, kind: 'page',
-        color: i % 2 ? 'agua' : 'nube', x: spots[i].x, y: spots[i].y, branchFrom: hub.id,
+        color: i % 2 ? 'agua' : 'nube', x: hub.x, y: hub.y, branchFrom: hub.id, auto: true,
         options: [], quotes: [], scenes: [], images: [], seo: t.seo,
       }))
     : [];
@@ -309,6 +308,7 @@ export function clientData(c: Content) {
     wa: { number: c.settings.whatsappNumber, def: c.settings.whatsappDefault, tpl: c.settings.whatsappTemplate },
     islands: c.islands.map((i) => ({
       id: i.id, path: i.path, title: i.title, kind: i.kind, order: i.order, color: i.color, x: i.x, y: i.y, branchFrom: i.branchFrom,
+      auto: i.auto,
       scenes: i.scenes.map((s) => s.anchor),
     })),
     symptoms: c.symptoms.map((s) => ({ slug: s.slug, label: s.label, phrase: s.phrase, frag: s.whatsappFragment, t: s.treatments })),

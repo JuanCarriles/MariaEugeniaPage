@@ -16,9 +16,15 @@ export interface IslandInput {
   x: number; // 0–100, en la orientación horizontal
   y: number; // 0–100
   branchFrom?: string;
+  /** Ubicación automática alrededor de su isla madre (x e y se ignoran). La usan los tratamientos. */
+  auto?: boolean;
 }
 
 export interface Island extends IslandInput {
+  /** De qué isla sale su línea punteada (en las automáticas, la vecina más cercana hacia la madre). */
+  linkFrom?: string;
+  /** Dónde va su etiqueta: debajo (lo normal) o al costado (las islitas automáticas, en lista). */
+  labelSide?: LabelSide;
   cx: number;
   cy: number;
   r: number;
@@ -40,9 +46,16 @@ export interface WorldLayout {
   stations: Island[];
   thread: Segment[];
   branches: { d: string; from: string; to: string }[];
+  /** Ancho de mapa (px) desde el que se muestran las etiquetas de las islitas. */
+  isletLabelsFrom: number;
 }
 
 export type Orientation = 'landscape' | 'portrait';
+export type LabelSide = 'below' | 'right' | 'left';
+
+/** Separación entre la isla y su etiqueta, en unidades del mapa (la usa WorldMap.astro). */
+export const LABEL_GAP = 26;
+export const LABEL_SIDE_GAP = 18;
 
 export const WORLD = { w: 3000, h: 2200 } as const;
 
@@ -57,7 +70,7 @@ export const INK = '#3A1F33';
 export const THREAD = '#2A6F66';
 export const PAPER = '#FFFBFD';
 
-const RADIUS = { station: 150, page: 100, islet: 58 } as const;
+const RADIUS = { station: 150, page: 100, islet: 44 } as const;
 /** Fracción del radio que la forma irregular garantiza cubrir (para que la isla llene la pantalla). */
 export const BLOB_MIN = 0.93;
 
@@ -125,7 +138,221 @@ function bezierLength(p: [number, number][]) {
   return len;
 }
 
+/* ── Islas automáticas (tratamientos) ──
+   Se arman como una lista que cuelga de su isla madre: pelotitas en columna, cada una con su etiqueta
+   al costado, en el mismo orden que en el sitio. La lista entera se ubica en el lugar libre más
+   cercano a la madre (de preferencia debajo), sin pisar islas, etiquetas ni el hilo del recorrido.
+   Si en una columna no entran, se reparten en dos o más. Sirve para cualquier cantidad.
+   Las etiquetas se miden para un ancho de mapa en pantalla: primero el más chico (celular); si así no
+   entran limpias, para uno más grande, y en mapas más chicos que ese las etiquetas de las islitas se
+   ocultan (WorldMap.astro). En mapas más grandes que el medido, sobra aire. */
+export const LABEL_FRAMES = { landscape: [600, 680, 740, 780], portrait: [330, 400, 480, 560, 720] } as const; // px
+
+type Box = { l: number; t: number; r: number; b: number };
+const overlaps = (a: Box, b: Box) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+
+/** Cajas guardadas en una grilla, para contar choques mirando solo las cercanas. */
+function boxIndex(cell = 240) {
+  const cells = new Map<number, Box[]>();
+  const keys = (b: Box) => {
+    const out: number[] = [];
+    for (let x = Math.floor(b.l / cell); x <= Math.floor(b.r / cell); x++)
+      for (let y = Math.floor(b.t / cell); y <= Math.floor(b.b / cell); y++) out.push((x + 64) * 4096 + (y + 64));
+    return out;
+  };
+  return {
+    add(...boxes: Box[]) {
+      for (const b of boxes) for (const key of keys(b)) (cells.get(key) ?? cells.set(key, []).get(key)!).push(b);
+    },
+    /** Cuántas cajas distintas toca alguna de `qs`. */
+    hits(...qs: Box[]) {
+      const seen = new Set<Box>();
+      for (const q of qs) for (const key of keys(q)) for (const b of cells.get(key) ?? []) if (overlaps(q, b)) seen.add(b);
+      return seen.size;
+    },
+  };
+}
+
+function labelSize(title: string, level: string, k: number) {
+  const islet = level === 'islet';
+  const font = islet ? 11 : 12.5; // px, como en el mapa chico
+  return { w: (title.length * font * (islet ? 0.55 : 0.6) + font * 1.6) * k, h: font * 1.9 * k };
+}
+
+/** Caja aproximada de la etiqueta de una isla, en unidades del mapa. */
+function labelBox(i: { title: string; cx: number; cy: number; r: number; level: string; labelSide?: LabelSide }, k: number): Box {
+  const { w, h } = labelSize(i.title, i.level, k);
+  if (i.labelSide === 'right' || i.labelSide === 'left') {
+    const l = i.labelSide === 'right' ? i.cx + i.r + LABEL_SIDE_GAP : i.cx - i.r - LABEL_SIDE_GAP - w;
+    return { l, r: l + w, t: i.cy - h / 2, b: i.cy + h / 2 };
+  }
+  const t = i.cy + i.r + LABEL_GAP;
+  return { l: i.cx - w / 2, r: i.cx + w / 2, t, b: t + h };
+}
+
+/** Ubica las islas automáticas midiendo etiquetas para un mapa de `frame` px.
+    Devuelve los choques que quedaron, cuántas veces hubo que partir una lista y qué tan lejos de la
+    madre quedaron las listas (`far`). Con `limit`, abandona (`aborted`) apenas no puede mejorarlo. */
+function placeAuto(
+  islands: Island[],
+  w: number,
+  h: number,
+  frame: number,
+  smallest: number,
+  limit?: { splits: number; far: number },
+) {
+  const auto = islands.filter((i) => i.auto);
+  if (!auto.length) return { clashes: 0, splits: 0, far: 0, aborted: false };
+  let splits = 0;
+  let far = 0;
+  let aborted = false;
+  const k = w / frame;
+  const kSmall = w / smallest;
+  let leftover = 0;
+  const pad = 20; // aire entre cosas
+  const grow = (b: Box, p = pad): Box => ({ l: b.l - p, t: b.t - p, r: b.r + p, b: b.b + p });
+  const circle = (cx: number, cy: number, r: number): Box => ({ l: cx - r, t: cy - r, r: cx + r, b: cy + r });
+
+  // Obstáculos: las islas fijas (con sus anillos), sus etiquetas y el hilo entre estaciones.
+  // Las pelotitas se ven siempre, así que esquivan las etiquetas fijas tal como se ven en el mapa más
+  // chico (`forDots`). Sus etiquetas solo aparecen desde `frame`: esquivan las fijas medidas ahí (`taken`).
+  const fixed = islands.filter((i) => !i.auto);
+  const taken = boxIndex();
+  const forDots = boxIndex();
+  for (const i of fixed) {
+    taken.add(circle(i.cx, i.cy, i.r * 1.3), labelBox(i, k));
+    forDots.add(labelBox(i, kSmall));
+  }
+  const st = fixed.filter((i) => i.kind === 'station').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  for (let s = 0; s < st.length - 1; s++) {
+    for (let t = 0.05; t < 1; t += 0.05) {
+      const x = st[s].cx + (st[s + 1].cx - st[s].cx) * t;
+      const y = st[s].cy + (st[s + 1].cy - st[s].cy) * t;
+      taken.add(circle(x, y, 40));
+    }
+  }
+
+  const groups = new Map<string, Island[]>();
+  for (const i of auto) groups.set(i.branchFrom ?? '', [...(groups.get(i.branchFrom ?? '') ?? []), i]);
+
+  for (const [motherId, list] of groups) placeList(list, fixed.find((m) => m.id === motherId));
+  return { clashes: leftover, splits, far, aborted };
+
+  function placeList(list: Island[], mother: Island | undefined) {
+    if (aborted) return;
+    const hx = mother?.cx ?? w / 2;
+    const hy = mother?.cy ?? h / 2;
+    const n = list.length;
+    const r = list[0].r;
+    const lw = Math.max(...list.map((i) => labelSize(i.title, i.level, k).w));
+    const lh = labelSize('', 'islet', k).h;
+    const pitch = Math.max(r * 2.6 + 24, lh + 34); // entre filas
+    const colW = r * 2 + LABEL_SIDE_GAP + lw + 80; // entre columnas
+    const margin = 40;
+    const step = 40;
+    // Valores de `a` a `b` cada `step`, más el propio `b` (así se prueban los dos bordes).
+    const steps = (a: number, b: number) => {
+      const v: number[] = [];
+      for (let x = a; x < b; x += step) v.push(x);
+      if (b >= a) v.push(b);
+      return v;
+    };
+
+    // Todas las ubicaciones posibles (columnas × lado de la etiqueta × punto de anclaje), de la más
+    // linda a la menos: cerca de la madre, debajo antes que arriba, pocas columnas, etiqueta a la derecha.
+    type Option = { cols: number; side: 'right' | 'left'; ax: number; ay: number; score: number; dist: number };
+    // Se reparten en franjas por distancia a la madre y se ordenan de a una franja: casi siempre la
+    // primera alcanza, y así no hace falta ordenar todas.
+    const BANDS = [700, 1400, 2400, Infinity];
+    const bands: Option[][] = BANDS.map(() => []);
+    const maxCols = Math.min(n, Math.max(3, Math.ceil(n / 3)));
+    for (let cols = 1; cols <= maxCols; cols++) {
+      const rows = Math.ceil(n / cols);
+      const spanX = (cols - 1) * colW;
+      const spanY = (rows - 1) * pitch;
+      for (const side of ['right', 'left'] as const) {
+        const extL = side === 'left' ? r + LABEL_SIDE_GAP + lw : r;
+        const extR = side === 'right' ? r + LABEL_SIDE_GAP + lw : r;
+        for (const ay of steps(margin + r, h - margin - r - spanY)) {
+          for (const ax of steps(margin + extL, w - margin - extR - spanX)) {
+            const mx = ax + spanX / 2; // centro de la primera fila
+            const dist = Math.hypot((mx - hx) * 1.1, ay - hy) + (ay < hy ? 350 : 0);
+            if (limit && dist > limit.far) continue;
+            if (n > 1 && dist > 2400) continue; // una lista lejos de su madre se lee mal: mejor partirla
+            const score = dist + (cols - 1) * 260 + (side === 'left' ? 60 : 0);
+            bands[BANDS.findIndex((b) => score <= b)].push({ cols, side, ax, ay, dist, score });
+          }
+        }
+      }
+    }
+
+    const spots = (o: Option) =>
+      list.map((i, idx) => {
+        const rows = Math.ceil(n / o.cols);
+        const c = Math.floor(idx / rows);
+        const row = idx % rows;
+        return { i, cx: o.ax + c * colW, cy: o.ay + row * pitch, row };
+      });
+    let best: { o: Option; clashes: number } | null = null;
+    search: for (const band of bands) {
+    band.sort((a, b) => a.score - b.score);
+    for (const o of band) {
+      let clashes = 0;
+      check: for (const sp of spots(o)) {
+        const dot = grow(circle(sp.cx, sp.cy, r * 1.3));
+        const label = grow(labelBox({ ...sp.i, cx: sp.cx, cy: sp.cy, labelSide: o.side }, k), pad / 2);
+        clashes += taken.hits(dot, label);
+        clashes += forDots.hits(circle(sp.cx, sp.cy, r + 6)); // en el mapa chico alcanza con que la pelotita no toque
+        if (best && clashes >= best.clashes) break check; // ya es peor: no seguir contando
+      }
+      if (!best || clashes < best.clashes) best = { o, clashes };
+      if (clashes === 0) break search; // la primera sin choques es la mejor
+    }
+    }
+    // Si la lista entera no entra limpia en ningún lado, se parte en dos listas más cortas.
+    if (!best || (limit && best.clashes > 0)) {
+      if (limit && (!best || n === 1 || splits + 1 > limit.splits)) {
+        aborted = true;
+        return;
+      }
+    }
+    if (best!.clashes > 0 && n > 1) {
+      splits++;
+      const half = Math.ceil(n / 2);
+      placeList(list.slice(0, half), mother);
+      placeList(list.slice(half), mother);
+      return;
+    }
+
+    leftover += best!.clashes;
+    far += best!.o.dist;
+    const placed = spots(best!.o);
+    placed.forEach((sp, idx) => {
+      const i = sp.i;
+      i.cx = sp.cx;
+      i.cy = sp.cy;
+      i.labelSide = best!.o.side;
+      i.blob = blobPath(i.id, i.cx, i.cy, i.r);
+      // la primera de cada columna cuelga de la madre; las demás, de la de arriba (enredadera)
+      i.linkFrom = sp.row === 0 ? i.branchFrom : placed[idx - 1].i.id;
+      taken.add(circle(i.cx, i.cy, i.r * 1.3), labelBox(i, k));
+    });
+  }
+}
+
+const memo = new Map<string, WorldLayout>();
+
 export function layoutWorld(input: IslandInput[], orientation: Orientation): WorldLayout {
+  const key = orientation + JSON.stringify(input);
+  const hit = memo.get(key);
+  if (hit) return hit;
+  const layout = computeWorld(input, orientation);
+  if (memo.size > 20) memo.clear();
+  memo.set(key, layout);
+  return layout;
+}
+
+function computeWorld(input: IslandInput[], orientation: Orientation): WorldLayout {
   const portrait = orientation === 'portrait';
   const w = portrait ? WORLD.h : WORLD.w;
   const h = portrait ? WORLD.w : WORLD.h;
@@ -141,6 +368,26 @@ export function layoutWorld(input: IslandInput[], orientation: Orientation): Wor
     const r = RADIUS[level];
     return { ...i, cx, cy, r, level, blob: blobPath(i.id, cx, cy, r) };
   });
+
+  // Se prueba cada tamaño de etiqueta, de chico a grande. Gana el primero que deja la lista entera, sin
+  // choques y cerca de su madre (casi tan cerca como con el tamaño más grande); si ninguno, el primero
+  // sin choques que quede cerca; si no, el más grande.
+  const frames = LABEL_FRAMES[orientation];
+  const largest = frames[frames.length - 1];
+  const last = { frame: largest, ...placeAuto(islands, w, h, largest, frames[0]) };
+  const limit = { splits: last.splits, far: last.far * 1.25 + 300 };
+  let pick = last;
+  if (last.clashes === 0) {
+    for (const frame of frames.slice(0, -1)) {
+      const t = { frame, ...placeAuto(islands, w, h, frame, frames[0], limit) };
+      if (!t.aborted && t.clashes === 0 && t.far <= limit.far && t.splits <= limit.splits) {
+        pick = t;
+        break;
+      }
+    }
+    if (pick === last) placeAuto(islands, w, h, largest, frames[0]);
+  }
+  const isletLabelsFrom: number = pick.frame;
 
   const stations = islands
     .filter((i) => i.kind === 'station')
@@ -167,9 +414,9 @@ export function layoutWorld(input: IslandInput[], orientation: Orientation): Wor
 
   const byLaidId = new Map(islands.map((i) => [i.id, i]));
   const branches = islands
-    .filter((i) => i.branchFrom && byLaidId.has(i.branchFrom))
+    .filter((i) => (i.linkFrom ?? i.branchFrom) && byLaidId.has((i.linkFrom ?? i.branchFrom)!))
     .map((i) => {
-      const p = byLaidId.get(i.branchFrom!)!;
+      const p = byLaidId.get((i.linkFrom ?? i.branchFrom)!)!;
       const mx = (p.cx + i.cx) / 2;
       const my = (p.cy + i.cy) / 2;
       const dx = i.cx - p.cx;
@@ -180,27 +427,7 @@ export function layoutWorld(input: IslandInput[], orientation: Orientation): Wor
       return { d: `M${f(p.cx)} ${f(p.cy)}Q${f(qx)} ${f(qy)} ${f(i.cx)} ${f(i.cy)}`, from: p.id, to: i.id };
     });
 
-  return { w, h, orientation, islands, stations, thread, branches };
-}
-
-/**
- * Dónde van las islitas de los tratamientos, debajo de la isla "Tratamientos" (coordenadas 0–100,
- * orientación horizontal). En zigzag: dos columnas, o tres si son más de 6. Sirve para cualquier
- * cantidad; hasta 10 quedan holgadas (con más, se acercan entre sí).
- */
-export function treatmentIsletSpots(n: number): { x: number; y: number }[] {
-  const cols = n <= 6 ? 2 : 3;
-  const xs = cols === 2 ? [82, 94] : [80, 88, 96];
-  const rows = Math.ceil(n / cols);
-  const top = 29;
-  const bottom = 60; // más abajo está la isla de "Abordaje integral"
-  const stagger = 0.45; // las columnas pares bajan medio piso
-  const step = Math.min(10, (bottom - top) / Math.max(rows - 1 + stagger, 1));
-  return Array.from({ length: n }, (_, i) => {
-    const col = i % cols;
-    const row = Math.floor(i / cols);
-    return { x: xs[col], y: top + row * step + (col % 2 ? step * stagger : 0) };
-  });
+  return { w, h, orientation, islands, stations, thread, branches, isletLabelsFrom };
 }
 
 /** Isla que corresponde a una ruta (las notas del blog viven en la isla del blog). */

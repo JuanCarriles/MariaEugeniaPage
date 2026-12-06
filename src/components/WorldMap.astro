@@ -4,7 +4,7 @@
  * Funciona sin JavaScript. Dos variantes: horizontal (S de 3 filas) y vertical (transpuesta).
  * Usa exactamente la misma geometría que la cámara (src/lib/world.ts).
  */
-import { layoutWorld, ISLAND_FILL, LAGOON, PAPER, THREAD, INK, type Orientation } from '../lib/world';
+import { layoutWorld, ISLAND_FILL, LAGOON, PAPER, THREAD, INK, LABEL_GAP, LABEL_SIDE_GAP, type Island, type Orientation } from '../lib/world';
 import type { Station } from '../lib/content';
 
 interface Props {
@@ -13,13 +13,19 @@ interface Props {
 const { islands } = Astro.props;
 const variants: Orientation[] = ['landscape', 'portrait'];
 const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
+/** Punto de anclaje de la etiqueta: debajo de la isla, o al costado (islitas en lista). */
+const labelAt = (i: Island, w: number, h: number) => {
+  if (i.labelSide === 'right') return `left:${pct(i.cx + i.r + LABEL_SIDE_GAP, w)};top:${pct(i.cy, h)}`;
+  if (i.labelSide === 'left') return `left:${pct(i.cx - i.r - LABEL_SIDE_GAP, w)};top:${pct(i.cy, h)}`;
+  return `left:${pct(i.cx, w)};top:${pct(i.cy + i.r + LABEL_GAP, h)}`;
+};
 ---
 <div class="map-stage">
   {variants.map((o) => {
     const L = layoutWorld(islands, o);
     const ordered = [...L.stations, ...L.islands.filter((i) => i.kind === 'page')];
     return (
-      <div class:list={['map-frame', `map-${o}`]} style={`--w:${L.w};--h:${L.h}`}>
+      <div class:list={['map-frame', `map-${o}`, `islets-from-${L.isletLabelsFrom}`]} style={`--w:${L.w};--h:${L.h}`}>
         <svg viewBox={`0 0 ${L.w} ${L.h}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
           <rect width={L.w} height={L.h} fill={LAGOON} rx="60" />
           <g fill="none" stroke={PAPER} stroke-opacity="0.55" stroke-width="5">
@@ -66,10 +72,10 @@ const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
         <ol class="map-labels" role="list">
           {ordered.map((i) => (
             <li
-              class:list={['map-label', `is-${i.level}`]}
-              style={`left:${pct(i.cx, L.w)};top:${pct(i.cy + i.r + 26, L.h)};--d:${((i.r * 2.2) / L.w).toFixed(4)}`}
+              class:list={['map-label', `is-${i.level}`, i.labelSide && i.labelSide !== 'below' && `side-${i.labelSide}`]}
+              style={`${labelAt(i, L.w, L.h)};--d:${((i.r * 2.2) / L.w).toFixed(4)}`}
             >
-              <a href={i.path} data-island={i.id}>
+              <a href={i.path} data-island={i.id} title={i.level === 'islet' ? i.title : undefined}>
                 {i.kind === 'station' && <span class="sr-only">{`Estación ${i.order}: `}</span>}
                 {i.title}
               </a>
@@ -148,6 +154,26 @@ const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
     translate: -50% 0;
     border-radius: 50%;
   }
+  /* Etiqueta al costado de la islita (listas de tratamientos) */
+  .map-label.side-right {
+    translate: 0 -50%;
+  }
+  .map-label.side-left {
+    translate: -100% -50%;
+  }
+  .map-label.side-right a::before,
+  .map-label.side-left a::before {
+    bottom: auto;
+    top: 50%;
+    translate: 0 -50%;
+  }
+  .map-label.side-right a::before {
+    left: auto;
+    right: calc(100% + 4px);
+  }
+  .map-label.side-left a::before {
+    left: calc(100% + 4px);
+  }
   .map-label a:hover,
   .map-label a.is-here {
     background: var(--ciruela);
@@ -162,9 +188,79 @@ const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
     font-family: var(--font-body);
     font-weight: 400;
   }
-  @container (max-width: 700px) {
-    .map-label.is-islet {
-      display: none;
+  /* Las etiquetas de las islitas se ocultan en mapas más chicos que aquel para el que se ubicaron
+     (src/lib/world.ts, LABEL_FRAMES): así nunca se pisan. Se oculta solo el texto: la zona táctil
+     sobre la pelotita queda, y el nombre sigue disponible para lectores de pantalla. */
+  @container (max-width: 329.98px) {
+    .map-label.is-islet a {
+      font-size: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+  }
+  @container (max-width: 399.98px) {
+    .islets-from-400 .map-label.is-islet a {
+      font-size: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+  }
+  @container (max-width: 479.98px) {
+    .islets-from-480 .map-label.is-islet a {
+      font-size: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+  }
+  @container (max-width: 559.98px) {
+    .islets-from-560 .map-label.is-islet a {
+      font-size: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+  }
+  @container (max-width: 599.98px) {
+    .islets-from-600 .map-label.is-islet a {
+      font-size: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+  }
+  @container (max-width: 679.98px) {
+    .islets-from-680 .map-label.is-islet a {
+      font-size: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+  }
+  @container (max-width: 719.98px) {
+    .islets-from-720 .map-label.is-islet a {
+      font-size: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+  }
+  @container (max-width: 739.98px) {
+    .islets-from-740 .map-label.is-islet a {
+      font-size: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+  }
+  @container (max-width: 779.98px) {
+    .islets-from-780 .map-label.is-islet a {
+      font-size: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
     }
   }
   .seg-walked {
