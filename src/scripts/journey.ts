@@ -253,29 +253,32 @@ function fitOrbs() {
   const hero = list?.parentElement;
   const main = document.querySelector<HTMLElement>('main');
   if (!list || !hero || !main) return;
+  list.classList.remove('is-empty');
+  if (getComputedStyle(list).display === 'none') return;
   // medidas de diseño (offset*): no las afectan las animaciones de entrada ni el flotar
-  const M = 8; // aire alrededor de cada pelotita (incluye lo que se mueve al flotar)
   const visibleH = main.clientHeight - hero.offsetTop;
+
+  // Carrusel (en el flujo, debajo de los botones): tiene que entrar en el alto de la pantalla.
+  // Se tolera que la sombra de abajo (parte del relleno) quede justo en el borde.
+  if (getComputedStyle(list).position !== 'absolute') {
+    const bottom = list.offsetTop + list.offsetHeight - 12;
+    list.classList.toggle('is-empty', bottom > visibleH);
+    return;
+  }
+
+  // Márgenes (pantallas anchas): ninguna puede tapar el contenido ni salirse de la pantalla.
+  // Van todas o ninguna, para que nunca quede un lado solo.
+  const M = 8; // aire alrededor de cada pelotita (incluye lo que se mueve al flotar)
   const blocks = [...hero.children]
     .filter((el): el is HTMLElement => el !== list && (el as HTMLElement).offsetParent !== null)
     .map((el) => ({ l: el.offsetLeft, t: el.offsetTop, r: el.offsetLeft + el.offsetWidth, b: el.offsetTop + el.offsetHeight }));
-  const slots = [...list.querySelectorAll<HTMLElement>('.orb-slot')];
-  const offGroups = new Set<string>();
-  const group = (el: HTMLElement) => getComputedStyle(el).getPropertyValue('--orb-group').trim();
-  slots.forEach((slot) => {
-    slot.classList.remove('is-off');
-    if (slot.offsetParent === null) return;
+  const bad = [...list.querySelectorAll<HTMLElement>('.orb-slot')].some((slot) => {
     const o = { l: slot.offsetLeft - M, t: slot.offsetTop - M, r: slot.offsetLeft + slot.offsetWidth + M, b: slot.offsetTop + slot.offsetHeight + M };
-    // las de los márgenes quedan fuera de la caja del hero, pero tienen que entrar en la pantalla.
-    // En la fila de celular (no absolutas) solo cuenta el alto: con más de 4, la fila se desliza de costado.
-    const flow = getComputedStyle(slot).position !== 'absolute';
-    const sideways = !flow && (o.l < -hero.offsetLeft || o.r > main.clientWidth - hero.offsetLeft);
-    const outside = sideways || o.t < 0 || o.b > visibleH;
+    const outside = o.l < -hero.offsetLeft || o.r > main.clientWidth - hero.offsetLeft || o.t < 0 || o.b > visibleH;
     const covers = blocks.some((k) => o.l < k.r && o.r > k.l && o.t < k.b && o.b > k.t);
-    if (outside || covers) offGroups.add(group(slot));
+    return outside || covers;
   });
-  // se ocultan por grupo (el par de arriba, el de abajo o todas), para que nunca quede una sola
-  slots.forEach((slot) => slot.classList.toggle('is-off', offGroups.has(group(slot))));
+  list.classList.toggle('is-empty', bad);
 }
 let orbFrame = 0;
 addEventListener('resize', () => {

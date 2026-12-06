@@ -183,6 +183,26 @@ export function layoutWorld(input: IslandInput[], orientation: Orientation): Wor
   return { w, h, orientation, islands, stations, thread, branches };
 }
 
+/**
+ * Dónde van las islitas de los tratamientos, debajo de la isla "Tratamientos" (coordenadas 0–100,
+ * orientación horizontal). En zigzag: dos columnas, o tres si son más de 6. Sirve para cualquier
+ * cantidad; hasta 10 quedan holgadas (con más, se acercan entre sí).
+ */
+export function treatmentIsletSpots(n: number): { x: number; y: number }[] {
+  const cols = n <= 6 ? 2 : 3;
+  const xs = cols === 2 ? [82, 94] : [80, 88, 96];
+  const rows = Math.ceil(n / cols);
+  const top = 29;
+  const bottom = 60; // más abajo está la isla de "Abordaje integral"
+  const stagger = 0.45; // las columnas pares bajan medio piso
+  const step = Math.min(10, (bottom - top) / Math.max(rows - 1 + stagger, 1));
+  return Array.from({ length: n }, (_, i) => {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    return { x: xs[col], y: top + row * step + (col % 2 ? step * stagger : 0) };
+  });
+}
+
 /** Isla que corresponde a una ruta (las notas del blog viven en la isla del blog). */
 export function islandForPath(islands: { id: string; path: string }[], pathname: string) {
   const clean = pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';

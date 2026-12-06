@@ -52,6 +52,8 @@ El panel de contenido (Sanity Studio) está en `studio/`. Ahí la doctora edita 
 5. Probalo en tu máquina: `npm run dev` (abre en http://localhost:3333).
 6. Publicalo para la doctora: `npm run deploy` (queda en `https://dra-moyano.sanity.studio`; el nombre se cambia con `SANITY_STUDIO_HOST`). Después la invitás desde sanity.io/manage → *Members*.
 
+**Tratamientos:** al publicar uno nuevo aparece solo en todo el sitio: su página, su pelotita en el inicio (en el orden del campo "Orden") y su islita en el mapa. No hay límite de cantidad; hasta 10 se ven holgados.
+
 **En el sitio** (variables de compilación en Cloudflare y en `.env`): `PUBLIC_SANITY_PROJECT_ID`, `PUBLIC_SANITY_DATASET` y `SANITY_READ_TOKEN` (token con permiso *Viewer*, sanity.io/manage → *API → Tokens*). **El token hace falta aunque el dataset sea público:** los documentos del sitio tienen IDs con punto (`station.inicio`) y Sanity no los muestra sin token. Si el build no ve estaciones (dataset vacío o falta el token), el sitio usa la semilla y lo avisa en el registro del build.
 
 **Para que cada publicación actualice el sitio:** en Cloudflare, *Settings → Builds → Deploy hooks*, creá un hook y copiá la URL. En sanity.io/manage → *API → Webhooks*, creá un webhook con esa URL, método `POST`, para crear, actualizar y borrar.

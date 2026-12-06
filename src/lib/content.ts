@@ -6,7 +6,7 @@
  */
 import { createClient } from '@sanity/client';
 import { seedDocuments } from '../data/seed';
-import type { IslandColor, IslandInput } from './world';
+import { treatmentIsletSpots, type IslandColor, type IslandInput } from './world';
 
 type Raw = Record<string, any> & { _id: string; _type: string };
 
@@ -233,7 +233,7 @@ function resolve(docs: Raw[], assets: Map<string, Raw>): Content {
     treatments: (x.treatments ?? []).map(treatmentSlug).filter(Boolean),
   }));
 
-  const islands: Station[] = ofType('journeyStation').map((j) => ({
+  const authored: Station[] = ofType('journeyStation').map((j) => ({
     id: j._id, path: j.path ?? '/', title: j.title ?? '', kind: j.kind === 'page' ? 'page' : 'station', order: j.order,
     color: (j.color ?? 'papel') as IslandColor, x: j.position?.x ?? 50, y: j.position?.y ?? 50, branchFrom: j.branchFrom?._ref,
     eyebrow: j.eyebrow, heading: j.heading, headingPersonalized: j.headingPersonalized, intro: j.intro,
@@ -248,6 +248,19 @@ function resolve(docs: Raw[], assets: Map<string, Raw>): Content {
     images: ((j.images?.length ? j.images : [j.image]) as any[]).map(img).filter(Boolean) as Img[],
     seo: seo(j.seo),
   }));
+  // Islas de los tratamientos: se arman solas, una por tratamiento, alrededor de la isla "Tratamientos".
+  // Así un tratamiento nuevo aparece en el mapa sin tocar nada más. (Las islas que existían a mano
+  // para /tratamientos/... se ignoran: quedan en Sanity pero ya no se usan.)
+  const hub = authored.find((i) => i.path === '/tratamientos');
+  const spots = treatmentIsletSpots(treatments.length);
+  const treatmentIslands: Station[] = hub
+    ? treatments.map((t, i) => ({
+        id: `island.t-${t.slug}`, path: `/tratamientos/${t.slug}`, title: t.shortTitle, kind: 'page',
+        color: i % 2 ? 'agua' : 'nube', x: spots[i].x, y: spots[i].y, branchFrom: hub.id,
+        options: [], quotes: [], scenes: [], images: [], seo: t.seo,
+      }))
+    : [];
+  const islands: Station[] = [...authored.filter((i) => !i.path.startsWith('/tratamientos/')), ...treatmentIslands];
   const stations = islands.filter((i) => i.kind === 'station').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
   const locations: Location[] = ofType('location').sort(byOrder).map((l) => ({

@@ -44,7 +44,8 @@ export const structure: StructureResolver = (S) =>
                   S.documentList()
                     .title('Islas del mapa')
                     .schemaType('journeyStation')
-                    .filter('_type == "journeyStation" && kind == "page"'),
+                    // las islas de cada tratamiento se arman solas en el sitio: las viejas no se muestran
+                    .filter('_type == "journeyStation" && kind == "page" && !string::startsWith(path, "/tratamientos/")'),
                 ),
             ]),
         ),

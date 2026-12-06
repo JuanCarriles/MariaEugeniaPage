@@ -11,10 +11,11 @@ const options = st.options.length
   ? st.options.map((o) => c.symptoms.find((s) => s.slug === o.symptom)).filter((s) => !!s)
   : c.symptoms;
 const next = c.stations[1];
-// pelotitas flotantes: los tratamientos, en el orden de Sanity (los destacados, más grandes).
-// Hasta 6: con más, ya no entran en los márgenes sin amontonarse.
-const MAX_ORBS = 6;
-const orbs = c.treatments.slice(0, MAX_ORBS);
+// Pelotitas: todos los tratamientos, en el orden de Sanity (los destacados, más grandes en los márgenes).
+// En pantallas anchas van en zigzag por los dos márgenes (--at: 0 arriba, 1 abajo); en el resto, en un
+// carrusel que se desliza de costado. Sirve para cualquier cantidad.
+const orbs = c.treatments;
+const orbAt = (i: number) => (orbs.length < 2 ? 0.4 : 0.03 + (0.94 * i) / (orbs.length - 1));
 
 // Carrusel de fotos. Mientras no haya fotos cargadas, pasan marcadores con la foto que falta en cada lugar.
 const PENDING = [
@@ -137,11 +138,16 @@ const SLIDE_SECONDS = 6;
       </a>
     </div>
 
-    <ul class:list={['orbs', { 'is-many': orbs.length > 4 }]} role="list" aria-label="Tratamientos" data-orbs>
+    <ul class="orbs" role="list" aria-label="Tratamientos" data-orbs style={`--n:${orbs.length}`}>
       {orbs.map((t, i) => (
         <li
-          class:list={['orb-slot', `orb-${i + 1}`, `look-${(i % 4) + 1}`, { 'is-featured': t.featured }]}
-          style={`--in-d:${450 + i * 100}ms`}
+          class:list={[
+            'orb-slot',
+            `look-${(i % 4) + 1}`,
+            i % 2 ? 'is-right' : 'is-left',
+            { 'is-featured': t.featured },
+          ]}
+          style={`--in-d:${Math.min(450 + i * 90, 1200)}ms;--at:${orbAt(i).toFixed(3)}`}
         >
           <a class="orb" href={`/tratamientos/${t.slug}`} aria-label={`Tratamiento: ${t.title}`}>
             <span>{t.shortTitle}</span>
@@ -421,20 +427,18 @@ const SLIDE_SECONDS = 6;
   }
 
   /* ── Pelotitas flotantes: los tratamientos ──
-     Aparecen en los márgenes laterales (pantallas anchas), en las franjas vacías de arriba y
-     abajo (tablets) o en una fila debajo de los botones (celulares). journey.ts las oculta si
-     alguna llegara a tapar el contenido o a salirse de la pantalla. */
+     Pantallas anchas: en zigzag por los dos márgenes. El resto: un carrusel debajo de los botones
+     que se desliza de costado. journey.ts las oculta si tapan el contenido o no entran en el alto. */
   .orbs {
     display: none;
   }
+  .orbs:global(.is-empty) {
+    display: none !important;
+  }
   .orb-slot {
     --size: var(--orb);
-    position: absolute;
     width: var(--size);
     aspect-ratio: 1;
-  }
-  .orb-slot:not(.is-featured) {
-    --size: max(88px, calc(var(--orb) * 0.86));
   }
   .orb {
     display: grid;
@@ -496,9 +500,6 @@ const SLIDE_SECONDS = 6;
     --bob-d: -7s;
     --dx: 5px;
     --dy: 7px;
-  }
-  .orb-slot:global(.is-off) {
-    display: none;
   }
   @keyframes orb-in {
     from {
@@ -594,213 +595,109 @@ const SLIDE_SECONDS = 6;
     }
   }
 
-  /* Pantallas anchas: dos a cada lado, en el margen, escalonadas */
+  /* Pantallas anchas: en zigzag por los dos márgenes, de arriba abajo. Con muchas, se achican
+     para que entren en el alto (dos por cada "piso" de la columna). */
   @media (min-width: 79.5rem) and (min-height: 600px) {
     .orbs {
       display: block;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      --gap-orb: 24px;
+      --orb: min(
+        clamp(92px, calc((100vw - var(--content-max)) / 2 + var(--pad-inline) - 40px), 150px),
+        calc(2 * var(--stage-h) / (var(--n) + 1) - 16px)
+      );
     }
     .orb-slot {
-      --orb-group: todas; /* si una no entra, no se muestra ninguna: nunca queda un lado solo */
-    }
-    .hero {
-      --orb: clamp(92px, calc((100vw - var(--content-max)) / 2 + var(--pad-inline) - 40px), 150px);
-      --gap-orb: 24px;
-    }
-    /* centradas sobre el mismo eje vertical, del lado de afuera del contenido */
-    .orb-1,
-    .orb-3 {
-      right: calc(100% - var(--pad-inline) + var(--gap-orb) + (var(--orb) - var(--size)) / 2);
-    }
-    .orb-2,
-    .orb-4 {
-      left: calc(100% - var(--pad-inline) + var(--gap-orb) + (var(--orb) - var(--size)) / 2);
-    }
-    .orb-1 {
-      top: 16%;
-    }
-    .orb-3 {
-      top: 60%;
-    }
-    .orb-2 {
-      top: 26%;
-    }
-    .orb-4 {
-      top: 68%;
-    }
-    /* Con 5 o 6: tres por lado (impares a la izquierda, pares a la derecha), repartidas en el alto */
-    .is-many {
-      --orb: clamp(92px, calc((100vw - var(--content-max)) / 2 + var(--pad-inline) - 40px), 130px);
-    }
-    .is-many .orb-slot {
+      position: absolute;
       top: calc((100% - var(--size)) * var(--at));
-    }
-    .is-many .orb-5 {
-      right: calc(100% - var(--pad-inline) + var(--gap-orb) + (var(--orb) - var(--size)) / 2);
-    }
-    .is-many .orb-6 {
-      left: calc(100% - var(--pad-inline) + var(--gap-orb) + (var(--orb) - var(--size)) / 2);
-    }
-    /* posición en el alto: 0 arriba, 1 abajo (sin tocar los bordes: la guardia deja 8 px de aire) */
-    .is-many .orb-1 {
-      --at: 0.03;
-    }
-    .is-many .orb-3 {
-      --at: 0.5;
-    }
-    .is-many .orb-5 {
-      --at: 0.95;
-    }
-    .is-many .orb-2 {
-      --at: 0.12;
-    }
-    .is-many .orb-4 {
-      --at: 0.54;
-    }
-    .is-many .orb-6 {
-      --at: 0.96;
-    }
-    /* con 5, las dos de la derecha quedan entre las de la izquierda */
-    .is-many .orb-2:nth-last-child(4) {
-      --at: 0.26;
-    }
-    .is-many .orb-4:nth-last-child(2) {
-      --at: 0.74;
-    }
-  }
-
-  /* Tablets (y celulares muy altos, si la regla de abajo no aplica): en las franjas libres de arriba y de abajo */
-  @media (max-width: 79.49rem) and (min-height: 780px) {
-    .orbs {
-      display: block;
-    }
-    .hero {
-      /* 88 px es el mínimo para que "Regenerativa" entre en una línea */
-      --orb: clamp(88px, calc(12svh - 8px), 132px);
-    }
-    .orb-1,
-    .orb-2 {
-      --orb-group: arriba; /* van de a pares */
-    }
-    .orb-3,
-    .orb-4 {
-      --orb-group: abajo;
+      pointer-events: auto;
     }
     .orb-slot:not(.is-featured) {
-      --size: var(--orb);
+      --size: calc(var(--orb) * 0.86);
     }
-    .orb-1 {
-      top: 12px;
-      left: var(--pad-inline);
+    /* centradas sobre el mismo eje vertical, del lado de afuera del contenido */
+    .is-left {
+      right: calc(100% - var(--pad-inline) + var(--gap-orb) + (var(--orb) - var(--size)) / 2);
     }
-    .orb-2 {
-      top: 12px;
-      right: calc(var(--pad-inline) + 6%);
-    }
-    .orb-3 {
-      bottom: 12px;
-      left: calc(var(--pad-inline) + 8%);
-    }
-    .orb-4 {
-      bottom: 12px;
-      right: var(--pad-inline);
-    }
-    .orb {
-      --dy: 4px;
-    }
-    /* Con 5 o 6: tres arriba y el resto abajo */
-    .is-many .orb-1,
-    .is-many .orb-2,
-    .is-many .orb-3 {
-      --orb-group: arriba;
-      top: 12px;
-      bottom: auto;
-    }
-    .is-many .orb-4,
-    .is-many .orb-5,
-    .is-many .orb-6 {
-      --orb-group: abajo;
-      top: auto;
-      bottom: 12px;
-    }
-    .is-many .orb-1,
-    .is-many .orb-4 {
-      left: calc(var(--pad-inline) + 4%);
-      right: auto;
-    }
-    .is-many .orb-2,
-    .is-many .orb-5 {
-      left: calc(50% - var(--size) / 2);
-      right: auto;
-    }
-    .is-many .orb-3,
-    .is-many .orb-6,
-    .is-many .orb-5:last-child {
-      left: auto;
-      right: calc(var(--pad-inline) + 4%);
+    .is-right {
+      left: calc(100% - var(--pad-inline) + var(--gap-orb) + (var(--orb) - var(--size)) / 2);
     }
   }
 
-  /* Celulares (vertical): en una fila debajo de los botones.
-     Va después de la regla de las franjas y la reemplaza. */
-  @media (max-width: 47.99rem) and (min-height: 561px) {
-    .hero {
-      --orb-gap: 8px;
-      --orb: clamp(60px, calc((100vw - 2 * var(--pad-inline) - 3 * var(--orb-gap)) / 4), 92px);
-      grid-template-areas:
-        'photo title'
-        'lead lead'
-        'feel feel'
-        'cta cta'
-        'orbs orbs';
-    }
+  /* El resto (celulares, tablets, pantallas bajas): carrusel debajo de los botones */
+  @media (max-width: 79.49rem), (max-height: 599.98px) {
     .orbs {
-      grid-area: orbs;
+      --orb-gap: 8px;
+      --edge: var(--pad-inline);
+      grid-column: 1 / -1;
       display: flex;
-      justify-content: space-between;
       gap: var(--orb-gap);
-      margin: 0;
-      padding: 0 0 6px;
+      margin: 0 calc(-1 * var(--edge));
+      /* aire arriba y abajo para el flotar y la sombra (el desplazamiento recorta lo que sobresale) */
+      padding: 8px var(--edge) 18px;
       list-style: none;
-    }
-    /* ".orbs" les da más peso que a las reglas de las franjas (que también aplican en celulares altos) */
-    .orbs .orb-slot,
-    .orbs .orb-slot:not(.is-featured) {
-      --size: var(--orb);
-      --orb-group: todas; /* la fila va completa o no va */
-      position: relative;
-      inset: auto;
-    }
-    /* Con más de 4: la fila se desliza de costado; la quinta asoma para que se note que hay más */
-    .orbs.is-many {
-      --orb: clamp(60px, calc((100vw - 2 * var(--pad-inline) - 4 * var(--orb-gap)) / 4.4), 92px);
-      justify-content: flex-start;
-      margin-inline: calc(-1 * var(--pad-inline));
-      padding: 6px var(--pad-inline) 8px;
+      container-type: inline-size;
       overflow-x: auto;
       overscroll-behavior-x: contain;
       scroll-snap-type: x proximity;
-      scroll-padding-inline: var(--pad-inline);
+      scroll-padding-inline: var(--edge);
       scrollbar-width: none;
+      /* se desvanecen en los bordes: se nota que hay más */
+      mask-image: linear-gradient(90deg, transparent, #000 var(--edge), #000 calc(100% - var(--edge)), transparent);
     }
-    .orbs.is-many::-webkit-scrollbar {
+    .orbs::-webkit-scrollbar {
       display: none;
     }
-    .is-many .orb-slot {
+    .orb-slot {
+      /* entran 4 y asoma la quinta */
+      --orb: clamp(64px, calc((100cqw - 4 * var(--orb-gap)) / 4.4), 92px);
+      position: relative;
       flex: none;
       scroll-snap-align: start;
     }
+    /* si entran todas, quedan centradas (con desplazamiento, los márgenes automáticos valen 0) */
+    .orb-slot:first-child {
+      margin-left: auto;
+    }
+    .orb-slot:last-child {
+      margin-right: auto;
+    }
     .orb {
       /* 0.15 × el tamaño: "Regenerativa" entra en una línea aun en las de 66 px */
-      font-size: clamp(0.625rem, calc(var(--orb) * 0.15), 0.875rem);
+      font-size: clamp(0.625rem, calc(var(--size) * 0.15), 0.875rem);
       hyphens: auto;
       --dx: 0px;
       --dy: -3px;
+    }
+  }
+  /* Tablet y escritorio bajo (foto a la derecha): el carrusel va en la columna del texto */
+  @media (min-width: 48rem) and (min-height: 561px) and (max-width: 79.49rem),
+    (min-width: 48rem) and (min-height: 561px) and (max-height: 599.98px) {
+    .orbs {
+      --edge: 6px;
+      grid-column: 1;
+    }
+  }
+  /* Celular en horizontal (foto a la izquierda): en la columna del texto */
+  @media (max-height: 560px) {
+    .orbs {
+      --edge: 6px;
+      grid-column: 2;
     }
   }
 
   /* Celulares más bajos: sin la bajada, para que entre la fila de tratamientos sin scroll
      (la frase se sigue viendo en pantallas más altas y queda en la descripción para Google) */
   @media (max-width: 47.99rem) and (min-height: 561px) and (max-height: 740px) {
+    .hero {
+      /* sin la fila de la bajada: si quedara vacía, el carrusel se metería ahí */
+      grid-template-areas:
+        'photo title'
+        'feel feel'
+        'cta cta';
+    }
     .hero-lead {
       display: none;
     }

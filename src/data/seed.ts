@@ -389,11 +389,8 @@ const stations: Doc[] = [
   }),
   // Islas de profundidad (páginas con scroll)
   station({ _id: 'island.blog', title: 'Para leer', path: '/blog', kind: 'page', color: 'papel', position: { x: 52, y: 7 }, branchFrom: refOne('station.te-entiendo') }),
+  // Las islitas de cada tratamiento se arman solas (src/lib/content.ts), una por tratamiento.
   station({ _id: 'island.tratamientos', title: 'Tratamientos', path: '/tratamientos', kind: 'page', color: 'papel', position: { x: 88, y: 13 }, branchFrom: refOne('station.por-donde-empezar') }),
-  station({ _id: 'island.t-endovenoso', title: 'Endovenoso', path: '/tratamientos/abordaje-endovenoso', kind: 'page', color: 'nube', position: { x: 82, y: 33 }, branchFrom: refOne('island.tratamientos') }),
-  station({ _id: 'island.t-regenerativa', title: 'Regenerativa', path: '/tratamientos/ginecologia-regenerativa-y-funcional', kind: 'page', color: 'nube', position: { x: 95, y: 28 }, branchFrom: refOne('island.tratamientos') }),
-  station({ _id: 'island.t-climaterio', title: 'Climaterio', path: '/tratamientos/climaterio-integral', kind: 'page', color: 'agua', position: { x: 89, y: 41 }, branchFrom: refOne('island.tratamientos') }),
-  station({ _id: 'island.t-integral', title: 'Gine integral', path: '/tratamientos/ginecologia-integral', kind: 'page', color: 'agua', position: { x: 96, y: 47 }, branchFrom: refOne('island.tratamientos') }),
   station({ _id: 'island.abordaje', title: 'Abordaje integral', path: '/abordaje-integral', kind: 'page', color: 'papel', position: { x: 88, y: 70 }, branchFrom: refOne('station.como-trabajo') }),
 ];
 
