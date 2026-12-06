@@ -11,8 +11,10 @@ const options = st.options.length
   ? st.options.map((o) => c.symptoms.find((s) => s.slug === o.symptom)).filter((s) => !!s)
   : c.symptoms;
 const next = c.stations[1];
-// pelotitas flotantes: los tratamientos, en el orden de Sanity (los destacados, más grandes)
-const orbs = c.treatments.slice(0, 4);
+// pelotitas flotantes: los tratamientos, en el orden de Sanity (los destacados, más grandes).
+// Hasta 6: con más, ya no entran en los márgenes sin amontonarse.
+const MAX_ORBS = 6;
+const orbs = c.treatments.slice(0, MAX_ORBS);
 
 // Carrusel de fotos. Mientras no haya fotos cargadas, pasan marcadores con la foto que falta en cada lugar.
 const PENDING = [
@@ -135,9 +137,12 @@ const SLIDE_SECONDS = 6;
       </a>
     </div>
 
-    <ul class="orbs" role="list" aria-label="Tratamientos" data-orbs>
+    <ul class:list={['orbs', { 'is-many': orbs.length > 4 }]} role="list" aria-label="Tratamientos" data-orbs>
       {orbs.map((t, i) => (
-        <li class:list={['orb-slot', `orb-${i + 1}`, { 'is-featured': t.featured }]}>
+        <li
+          class:list={['orb-slot', `orb-${i + 1}`, `look-${(i % 4) + 1}`, { 'is-featured': t.featured }]}
+          style={`--in-d:${450 + i * 100}ms`}
+        >
           <a class="orb" href={`/tratamientos/${t.slug}`} aria-label={`Tratamiento: ${t.title}`}>
             <span>{t.shortTitle}</span>
           </a>
@@ -463,38 +468,34 @@ const SLIDE_SECONDS = 6;
       0 0 0 3px var(--ciruela),
       var(--sh-sticker);
   }
-  .orb-1 {
+  .look-1 {
     --orb-bg: var(--profunda);
     --orb-ink: var(--papel);
     --bob-t: 7.5s;
     --bob-d: -2s;
     --dx: 4px;
     --dy: -9px;
-    --in-d: 450ms;
   }
-  .orb-2 {
+  .look-2 {
     --orb-bg: var(--orquidea);
     --bob-t: 9s;
     --bob-d: -5s;
     --dx: -5px;
     --dy: 8px;
-    --in-d: 550ms;
   }
-  .orb-3 {
+  .look-3 {
     --orb-bg: var(--agua);
     --bob-t: 8s;
     --bob-d: -1s;
     --dx: -3px;
     --dy: -8px;
-    --in-d: 650ms;
   }
-  .orb-4 {
+  .look-4 {
     --orb-bg: var(--papel);
     --bob-t: 10s;
     --bob-d: -7s;
     --dx: 5px;
     --dy: 7px;
-    --in-d: 750ms;
   }
   .orb-slot:global(.is-off) {
     display: none;
@@ -626,6 +627,45 @@ const SLIDE_SECONDS = 6;
     .orb-4 {
       top: 68%;
     }
+    /* Con 5 o 6: tres por lado (impares a la izquierda, pares a la derecha), repartidas en el alto */
+    .is-many {
+      --orb: clamp(92px, calc((100vw - var(--content-max)) / 2 + var(--pad-inline) - 40px), 130px);
+    }
+    .is-many .orb-slot {
+      top: calc((100% - var(--size)) * var(--at));
+    }
+    .is-many .orb-5 {
+      right: calc(100% - var(--pad-inline) + var(--gap-orb) + (var(--orb) - var(--size)) / 2);
+    }
+    .is-many .orb-6 {
+      left: calc(100% - var(--pad-inline) + var(--gap-orb) + (var(--orb) - var(--size)) / 2);
+    }
+    /* posición en el alto: 0 arriba, 1 abajo (sin tocar los bordes: la guardia deja 8 px de aire) */
+    .is-many .orb-1 {
+      --at: 0.03;
+    }
+    .is-many .orb-3 {
+      --at: 0.5;
+    }
+    .is-many .orb-5 {
+      --at: 0.95;
+    }
+    .is-many .orb-2 {
+      --at: 0.12;
+    }
+    .is-many .orb-4 {
+      --at: 0.54;
+    }
+    .is-many .orb-6 {
+      --at: 0.96;
+    }
+    /* con 5, las dos de la derecha quedan entre las de la izquierda */
+    .is-many .orb-2:nth-last-child(4) {
+      --at: 0.26;
+    }
+    .is-many .orb-4:nth-last-child(2) {
+      --at: 0.74;
+    }
   }
 
   /* Tablets (y celulares muy altos, si la regla de abajo no aplica): en las franjas libres de arriba y de abajo */
@@ -667,9 +707,40 @@ const SLIDE_SECONDS = 6;
     .orb {
       --dy: 4px;
     }
+    /* Con 5 o 6: tres arriba y el resto abajo */
+    .is-many .orb-1,
+    .is-many .orb-2,
+    .is-many .orb-3 {
+      --orb-group: arriba;
+      top: 12px;
+      bottom: auto;
+    }
+    .is-many .orb-4,
+    .is-many .orb-5,
+    .is-many .orb-6 {
+      --orb-group: abajo;
+      top: auto;
+      bottom: 12px;
+    }
+    .is-many .orb-1,
+    .is-many .orb-4 {
+      left: calc(var(--pad-inline) + 4%);
+      right: auto;
+    }
+    .is-many .orb-2,
+    .is-many .orb-5 {
+      left: calc(50% - var(--size) / 2);
+      right: auto;
+    }
+    .is-many .orb-3,
+    .is-many .orb-6,
+    .is-many .orb-5:last-child {
+      left: auto;
+      right: calc(var(--pad-inline) + 4%);
+    }
   }
 
-  /* Celulares (vertical): las cuatro en una fila, debajo de los botones.
+  /* Celulares (vertical): en una fila debajo de los botones.
      Va después de la regla de las franjas y la reemplaza. */
   @media (max-width: 47.99rem) and (min-height: 561px) {
     .hero {
@@ -691,12 +762,32 @@ const SLIDE_SECONDS = 6;
       padding: 0 0 6px;
       list-style: none;
     }
-    .orb-slot,
-    .orb-slot:not(.is-featured) {
+    /* ".orbs" les da más peso que a las reglas de las franjas (que también aplican en celulares altos) */
+    .orbs .orb-slot,
+    .orbs .orb-slot:not(.is-featured) {
       --size: var(--orb);
       --orb-group: todas; /* la fila va completa o no va */
       position: relative;
       inset: auto;
+    }
+    /* Con más de 4: la fila se desliza de costado; la quinta asoma para que se note que hay más */
+    .orbs.is-many {
+      --orb: clamp(60px, calc((100vw - 2 * var(--pad-inline) - 4 * var(--orb-gap)) / 4.4), 92px);
+      justify-content: flex-start;
+      margin-inline: calc(-1 * var(--pad-inline));
+      padding: 6px var(--pad-inline) 8px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity;
+      scroll-padding-inline: var(--pad-inline);
+      scrollbar-width: none;
+    }
+    .orbs.is-many::-webkit-scrollbar {
+      display: none;
+    }
+    .is-many .orb-slot {
+      flex: none;
+      scroll-snap-align: start;
     }
     .orb {
       /* 0.15 × el tamaño: "Regenerativa" entra en una línea aun en las de 66 px */

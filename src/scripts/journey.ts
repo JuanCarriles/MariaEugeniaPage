@@ -266,8 +266,11 @@ function fitOrbs() {
     slot.classList.remove('is-off');
     if (slot.offsetParent === null) return;
     const o = { l: slot.offsetLeft - M, t: slot.offsetTop - M, r: slot.offsetLeft + slot.offsetWidth + M, b: slot.offsetTop + slot.offsetHeight + M };
-    // las de los márgenes quedan fuera de la caja del hero, pero tienen que entrar en la pantalla
-    const outside = o.l < -hero.offsetLeft || o.r > main.clientWidth - hero.offsetLeft || o.t < 0 || o.b > visibleH;
+    // las de los márgenes quedan fuera de la caja del hero, pero tienen que entrar en la pantalla.
+    // En la fila de celular (no absolutas) solo cuenta el alto: con más de 4, la fila se desliza de costado.
+    const flow = getComputedStyle(slot).position !== 'absolute';
+    const sideways = !flow && (o.l < -hero.offsetLeft || o.r > main.clientWidth - hero.offsetLeft);
+    const outside = sideways || o.t < 0 || o.b > visibleH;
     const covers = blocks.some((k) => o.l < k.r && o.r > k.l && o.t < k.b && o.b > k.t);
     if (outside || covers) offGroups.add(group(slot));
   });

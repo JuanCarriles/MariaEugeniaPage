@@ -345,7 +345,11 @@ export const treatment = defineType({
       initialValue: false,
       description: 'Los destacados aparecen primero y más grandes.',
     }),
-    { ...orderField, group: 'resumen' },
+    {
+      ...orderField,
+      group: 'resumen',
+      description: 'Los números más chicos aparecen primero. Los primeros 6 son las pelotitas del inicio.',
+    },
     defineField({ name: 'summary', title: 'Resumen', type: 'text', rows: 2, group: 'resumen' }),
     { ...imageField('image', 'Imagen principal'), group: 'resumen' },
     defineField({ name: 'forWhom', title: 'Para quién es', type: 'text', rows: 3, group: 'pagina' }),
