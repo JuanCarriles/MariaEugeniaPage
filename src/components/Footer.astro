@@ -35,6 +35,11 @@ const hasPixel = Boolean(import.meta.env.PUBLIC_META_PIXEL_ID);
           <Icon name="instagram" size={18} /> @{settings.instagram}
         </a>
       </li>
+      {settings.email && (
+        <li>
+          <a href={`mailto:${settings.email}`}><Icon name="mail" size={18} /> {settings.email}</a>
+        </li>
+      )}
       <li><a href="/mapa"><Icon name="map" size={18} /> Mapa del sitio</a></li>
       <li><a href="/privacidad">Política de privacidad</a></li>
       {hasPixel && <li><button type="button" class="f-cookies" data-consent-open>Preferencias de cookies</button></li>}

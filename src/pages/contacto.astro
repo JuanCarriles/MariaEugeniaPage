@@ -33,7 +33,14 @@ const [sWa, sForm] = st.scenes;
           </a>
           <a class="text-link" href={`#${sForm?.anchor ?? 'formulario'}`} data-scene-go>{sWa?.ctaLabel ?? '¿Preferís escribirme acá? →'}</a>
         </div>
-        <p class="talk-number">WhatsApp {c.settings.whatsappDisplay}</p>
+        <p class="talk-number">
+          WhatsApp {c.settings.whatsappDisplay}
+          {c.settings.email && (
+            <>
+              {' · '}<a class="text-link" href={`mailto:${c.settings.email}`}>{c.settings.email}</a>
+            </>
+          )}
+        </p>
       </div>
       <p class="signature" aria-hidden="true">
         <svg class="sig-thread" viewBox="0 0 220 120" fill="none">

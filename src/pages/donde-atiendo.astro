@@ -9,12 +9,14 @@ const st = c.islands.find((i) => i.path === '/donde-atiendo')!;
 const next = c.stations[c.stations.findIndex((s) => s.id === st.id) + 1];
 const [sLocations, sInsurance] = st.scenes;
 const site = Astro.site!;
+/** "381 524-4392" → "+543815244392" (números de Argentina, con o sin 0 adelante). */
+const tel = (phone: string) => `+54${phone.replace(/\D/g, '').replace(/^0/, '')}`;
 const clinics = c.locations.map((l) => ({
   '@context': 'https://schema.org',
   '@type': 'MedicalClinic',
   name: l.name,
   address: { '@type': 'PostalAddress', streetAddress: l.address, addressLocality: l.city, addressRegion: l.province, addressCountry: 'AR' },
-  telephone: `+${c.settings.whatsappNumber}`,
+  telephone: l.phone ? tel(l.phone) : `+${c.settings.whatsappNumber}`,
   medicalSpecialty: ['Gynecologic'],
   url: new URL('/donde-atiendo', site).href,
   employee: { '@id': new URL('/#medica', site).href },
@@ -32,6 +34,11 @@ const clinics = c.locations.map((l) => ({
             <h2 class="place-name">{l.name}</h2>
             <p class="place-addr"><Icon name="pin" size={18} /> {l.address}, {l.city}</p>
             {l.schedule && <p class="place-when"><Icon name="clock" size={18} /> {l.schedule}</p>}
+            {l.phone && (
+              <p class="place-when place-tel">
+                <a class="text-link" href={`tel:${tel(l.phone)}`}>Tel. {l.phone}</a>
+              </p>
+            )}
             <p class="place-links">
               {l.mapUrl && (
                 <a class="text-link" href={l.mapUrl} target="_blank" rel="noopener">Cómo llegar<span class="sr-only"> a {l.name}</span></a>
@@ -66,7 +73,7 @@ const clinics = c.locations.map((l) => ({
           ))}
         </ul>
         {c.settings.virtualConsultation && <p class="note">Consulta virtual: {c.settings.virtualConsultation}</p>}
-        <p class="note">Los turnos los coordina mi secretaria por WhatsApp.</p>
+        <p class="note">Los turnos los coordina Emilia, mi secretaria, por WhatsApp.</p>
       </div>
       <div class="actions">
         <a class="btn btn-lg" href={next.path}>{st.ctaLabel}</a>
@@ -122,6 +129,9 @@ const clinics = c.locations.map((l) => ({
   }
   .place-when {
     color: var(--tinta-suave);
+  }
+  .place-tel {
+    --link: var(--profunda);
   }
   .place-links {
     display: flex;
