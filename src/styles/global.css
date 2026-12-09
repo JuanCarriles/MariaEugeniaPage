@@ -71,6 +71,12 @@
   legend {
     padding: 0;
   }
+  /* Lo que tiene el atributo hidden no se ve, aunque su clase le dé otro display: los estilos de
+     cada página no tienen capa y le ganaban a "hidden" (escenas, mensaje de enviado, etiquetas).
+     Con !important dentro de una capa le gana a cualquier display sin !important. */
+  [hidden] {
+    display: none !important;
+  }
 }
 
 @layer base {

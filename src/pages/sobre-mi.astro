@@ -215,6 +215,13 @@ const lastScene = st.scenes[st.scenes.length - 1]?.anchor;
     line-height: 1;
   }
 
+  /* Escritorio no muy alto: la formación en dos columnas, así la última escena entra en pantalla */
+  @media (min-width: 48rem) and (max-height: 900px) {
+    .creds {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem 1.2rem;
+    }
+  }
   @media (max-width: 47.99rem) {
     .about-scene {
       grid-template-columns: 1fr;
