@@ -50,8 +50,10 @@ const hasPixel = Boolean(import.meta.env.PUBLIC_META_PIXEL_ID);
 
 <style>
   .site-footer {
-    margin-top: var(--sp-7);
-    padding-block: var(--sp-6) var(--sp-4);
+    margin-top: 0;
+    /* abajo, el lugar del indicador flotante: el pie llega hasta el borde, sin franja debajo
+       (el aire de arriba lo da .page-body, que además lo empuja al fondo en páginas cortas) */
+    padding-block: var(--sp-6) calc(var(--indicator-h) + var(--sp-4));
     background: var(--nube);
     color: var(--ciruela);
     border-radius: 48px 48px 0 0;

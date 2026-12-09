@@ -103,12 +103,12 @@ const data = clientData(c);
     <script type="application/ld+json" set:html={JSON.stringify([physician, ...jsonld])} />
     <ClientRouter fallback="swap" />
   </head>
-  <body class={`is-${kind}`} data-island={island?.id ?? ''} data-kind={kind}>
+  <body class:list={[`is-${kind}`, { 'has-footer': footer }]} data-island={island?.id ?? ''} data-kind={kind}>
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
     <World />
     <Header settings={settings} />
     <main id="contenido" tabindex="-1">
-      <slot />
+      {footer ? <div class="page-body"><slot /></div> : <slot />}
       {footer && <Footer settings={settings} />}
     </main>
     <Indicator

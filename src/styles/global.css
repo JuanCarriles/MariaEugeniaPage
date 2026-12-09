@@ -205,6 +205,22 @@
   body.is-map main {
     padding-bottom: var(--indicator-h);
   }
+  /* Con pie: el pie llega hasta el borde de abajo y el lugar del indicador flotante queda dentro
+     del pie (así no queda una franja del fondo debajo) */
+  body.has-footer main {
+    padding-bottom: 0;
+    /* en páginas cortas, el pie igual queda abajo de todo */
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - var(--header-h));
+    min-height: calc(100svh - var(--header-h));
+  }
+  /* el contenido crece y empuja el pie; el aire sobre el pie lo da el contenido */
+  body.has-footer .page-body {
+    flex: 1 0 auto;
+    padding-bottom: var(--sp-7);
+  }
+  /* el pie (margen y relleno de abajo) se ajusta en Footer.astro */
   body.is-page .indicator-wrap,
   body.is-map .indicator-wrap,
   :root:not(.js) body.is-station .indicator-wrap {
