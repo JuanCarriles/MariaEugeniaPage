@@ -161,4 +161,40 @@ const closingB = rest.join('. ');
       font-size: calc(var(--fs-lead) * 0.95);
     }
   }
+
+  /* Dos columnas: el texto de la izquierda queda centrado en alto aunque las frases ocupen más.
+     Una fila elástica arriba y otra abajo se reparten el espacio que sobra. */
+  @media (min-width: 56rem) and (min-height: 561px), (max-height: 560px) {
+    .understand {
+      grid-template-rows: 1fr repeat(3, auto) 1fr;
+    }
+    .u-title {
+      grid-row: 2;
+      align-self: auto;
+    }
+    .u-closing {
+      grid-row: 3;
+    }
+    .actions {
+      grid-row: 4;
+    }
+    .voices {
+      grid-row: 1 / -1;
+    }
+  }
+  /* con "Primero, lo que me contaste" (si eligió en el inicio): una fila más */
+  @media (min-width: 56rem) and (min-height: 561px), (min-height: 421px) and (max-height: 560px) {
+    .understand:has(> .u-yours:not([hidden])) {
+      grid-template-rows: 1fr repeat(4, auto) 1fr;
+    }
+    .understand:has(> .u-yours:not([hidden])) .u-yours {
+      grid-row: 3;
+    }
+    .understand:has(> .u-yours:not([hidden])) .u-closing {
+      grid-row: 4;
+    }
+    .understand:has(> .u-yours:not([hidden])) .actions {
+      grid-row: 5;
+    }
+  }
 </style>
