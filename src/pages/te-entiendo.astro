@@ -76,9 +76,7 @@ const closingB = rest.join('. ');
   .voice-item:nth-child(odd) .voice:global(.is-yours) {
     --voice-bg: var(--orquidea);
   }
-  /* Sin JS, un tope fijo según el alto; con JS (.is-fitted), journey.ts deja las que entran */
-  .voices:not(.is-fitted) .voice-item:nth-child(n + 5),
-  .voices :global(.is-cut) {
+  .voice-item:nth-child(n + 5) {
     display: none;
   }
   .u-closing {
@@ -127,12 +125,12 @@ const closingB = rest.join('. ');
     }
   }
   @media (max-width: 47.99rem), (max-height: 680px) {
-    .voices:not(.is-fitted) .voice-item:nth-child(n + 4) {
+    .voice-item:nth-child(n + 4) {
       display: none;
     }
   }
   @media (max-height: 600px) {
-    .voices:not(.is-fitted) .voice-item:nth-child(n + 3) {
+    .voice-item:nth-child(n + 3) {
       display: none;
     }
   }

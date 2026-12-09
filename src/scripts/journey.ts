@@ -103,22 +103,6 @@ function initVoices() {
   if (intro) intro.hidden = false;
 }
 
-/* Te entiendo: entran tantas frases como quepan en el alto (al menos dos; las suyas van primero).
-   Sin JS, el CSS limita la cantidad según el alto de la pantalla. */
-function fitVoices() {
-  const list = document.querySelector<HTMLElement>('[data-voices]');
-  const stage = list?.closest<HTMLElement>('.stage');
-  const main = document.querySelector<HTMLElement>('main');
-  if (!list || !stage || !main) return;
-  const items = [...list.children] as HTMLElement[];
-  items.forEach((li) => li.classList.remove('is-cut'));
-  list.classList.add('is-fitted');
-  // el escenario mide el alto de la pantalla y crece si algo no entra (offsetHeight no lo
-  // afectan las animaciones de entrada)
-  const fits = () => stage.offsetHeight <= main.clientHeight;
-  for (let i = items.length - 1; i >= 2 && !fits(); i--) items[i].classList.add('is-cut');
-}
-
 /* ───────── 3 · Por dónde empezar ───────── */
 function initRecommend() {
   const box = document.querySelector<HTMLElement>('[data-recommend]');
@@ -269,40 +253,37 @@ function fitOrbs() {
   const hero = list?.parentElement;
   const main = document.querySelector<HTMLElement>('main');
   if (!list || !hero || !main) return;
-  list.classList.remove('is-empty', 'is-inline');
+  list.classList.remove('is-empty');
   if (getComputedStyle(list).display === 'none') return;
   // medidas de diseño (offset*): no las afectan las animaciones de entrada ni el flotar
   const visibleH = main.clientHeight - hero.offsetTop;
 
-  // Márgenes (pantallas anchas): ninguna puede tapar el contenido ni salirse de la pantalla.
-  // Van todas o ninguna, para que nunca quede un lado solo. Si no entran, pasan al carrusel.
-  if (getComputedStyle(list).position === 'absolute') {
-    const M = 8; // aire alrededor de cada pelotita (incluye lo que se mueve al flotar)
-    const blocks = [...hero.children]
-      .filter((el): el is HTMLElement => el !== list && (el as HTMLElement).offsetParent !== null)
-      .map((el) => ({ l: el.offsetLeft, t: el.offsetTop, r: el.offsetLeft + el.offsetWidth, b: el.offsetTop + el.offsetHeight }));
-    const bad = [...list.querySelectorAll<HTMLElement>('.orb-slot')].some((slot) => {
-      const o = { l: slot.offsetLeft - M, t: slot.offsetTop - M, r: slot.offsetLeft + slot.offsetWidth + M, b: slot.offsetTop + slot.offsetHeight + M };
-      const outside = o.l < -hero.offsetLeft || o.r > main.clientWidth - hero.offsetLeft || o.t < 0 || o.b > visibleH;
-      const covers = blocks.some((k) => o.l < k.r && o.r > k.l && o.t < k.b && o.b > k.t);
-      return outside || covers;
-    });
-    if (!bad) return;
-    list.classList.add('is-inline');
-  }
-
   // Carrusel (en el flujo, debajo de los botones): tiene que entrar en el alto de la pantalla.
   // Se tolera que la sombra de abajo (parte del relleno) quede justo en el borde.
-  const bottom = list.offsetTop + list.offsetHeight - 12;
-  list.classList.toggle('is-empty', bottom > visibleH);
+  if (getComputedStyle(list).position !== 'absolute') {
+    const bottom = list.offsetTop + list.offsetHeight - 12;
+    list.classList.toggle('is-empty', bottom > visibleH);
+    return;
+  }
+
+  // Márgenes (pantallas anchas): ninguna puede tapar el contenido ni salirse de la pantalla.
+  // Van todas o ninguna, para que nunca quede un lado solo.
+  const M = 8; // aire alrededor de cada pelotita (incluye lo que se mueve al flotar)
+  const blocks = [...hero.children]
+    .filter((el): el is HTMLElement => el !== list && (el as HTMLElement).offsetParent !== null)
+    .map((el) => ({ l: el.offsetLeft, t: el.offsetTop, r: el.offsetLeft + el.offsetWidth, b: el.offsetTop + el.offsetHeight }));
+  const bad = [...list.querySelectorAll<HTMLElement>('.orb-slot')].some((slot) => {
+    const o = { l: slot.offsetLeft - M, t: slot.offsetTop - M, r: slot.offsetLeft + slot.offsetWidth + M, b: slot.offsetTop + slot.offsetHeight + M };
+    const outside = o.l < -hero.offsetLeft || o.r > main.clientWidth - hero.offsetLeft || o.t < 0 || o.b > visibleH;
+    const covers = blocks.some((k) => o.l < k.r && o.r > k.l && o.t < k.b && o.b > k.t);
+    return outside || covers;
+  });
+  list.classList.toggle('is-empty', bad);
 }
 let orbFrame = 0;
 addEventListener('resize', () => {
   cancelAnimationFrame(orbFrame);
-  orbFrame = requestAnimationFrame(() => {
-    fitOrbs();
-    fitVoices();
-  });
+  orbFrame = requestAnimationFrame(fitOrbs);
 });
 
 /* ───────── Por página ───────── */
@@ -312,8 +293,6 @@ export function initPage() {
   initHero();
   initCarousel();
   initVoices();
-  fitVoices();
-  document.fonts?.ready.then(fitVoices);
   initRecommend();
   initMessage();
   initForm();

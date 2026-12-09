@@ -332,21 +332,14 @@ const SLIDE_SECONDS = 6;
   /* Escritorio y tablet: foto grande a la derecha */
   @media (min-width: 48rem) and (min-height: 561px) {
     .hero {
-      --hero-cg: clamp(1.5rem, 5vw, 5rem);
-      /* la columna de la foto, no más ancha que la foto (que se achica con el alto): en pantallas
-         bajas, el ancho que sobra pasa al texto */
-      grid-template-columns:
-        minmax(0, 1fr)
-        min(calc((100% - var(--hero-cg)) / 2.45), calc(var(--stage-h) * 0.66 + 1.5rem));
-      /* la fila de tratamientos también va al lado de la foto, no debajo */
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
       grid-template-areas:
         'title photo'
         'lead photo'
         'feel photo'
-        'cta photo'
-        'orbs photo';
+        'cta photo';
       align-content: center;
-      column-gap: var(--hero-cg);
+      column-gap: clamp(1.5rem, 5vw, 5rem);
     }
     .hero-photo {
       justify-self: center;
@@ -433,27 +426,12 @@ const SLIDE_SECONDS = 6;
     }
   }
 
-  /* Bajas pero anchas (notebook con zoom, ventana achicada): hay lugar para la bajada en una línea.
-     Los celulares en horizontal (hasta ~932 px) siguen sin ella. */
-  @media (max-height: 560px) and (min-width: 60rem) {
-    .hero {
-      grid-template-areas:
-        'photo title'
-        'photo lead'
-        'photo feel'
-        'photo cta';
-    }
-    .hero-lead {
-      display: block;
-      max-width: none;
-      font-size: var(--fs-small);
-    }
-  }
-
   /* ── Pelotitas flotantes: los tratamientos ──
      Pantallas anchas: en zigzag por los dos márgenes. El resto: un carrusel debajo de los botones
-     que se desliza de costado. journey.ts pasa al carrusel si en los márgenes tapan el contenido,
-     y las oculta solo si el carrusel tampoco entra en el alto. */
+     que se desliza de costado. journey.ts las oculta si tapan el contenido o no entran en el alto. */
+  .orbs {
+    display: none;
+  }
   .orbs:global(.is-empty) {
     display: none !important;
   }
@@ -617,73 +595,13 @@ const SLIDE_SECONDS = 6;
     }
   }
 
-  /* Carrusel debajo de los botones (celulares, tablets, pantallas bajas, y en las anchas cuando
-     los márgenes no alcanzan: journey.ts le pone .is-inline) */
-  .orbs {
-    --orb-gap: 8px;
-    --edge: var(--pad-inline);
-    grid-column: 1 / -1;
-    display: flex;
-    gap: var(--orb-gap);
-    margin: 0 calc(-1 * var(--edge));
-    /* aire arriba y abajo para el flotar y la sombra (el desplazamiento recorta lo que sobresale) */
-    padding: 8px var(--edge) 18px;
-    list-style: none;
-    container-type: inline-size;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-    scroll-padding-inline: var(--edge);
-    scrollbar-width: none;
-    /* se desvanecen en los bordes: se nota que hay más */
-    mask-image: linear-gradient(90deg, transparent, #000 var(--edge), #000 calc(100% - var(--edge)), transparent);
-  }
-  .orbs::-webkit-scrollbar {
-    display: none;
-  }
-  .orb-slot {
-    /* entran 4 y asoma la quinta; en pantallas bajas se achican con el alto para no perderse */
-    --orb: clamp(64px, min(calc((100cqw - 4 * var(--orb-gap)) / 4.4), 12svh), 92px);
-    position: relative;
-    flex: none;
-    scroll-snap-align: start;
-  }
-  /* si entran todas, quedan centradas (con desplazamiento, los márgenes automáticos valen 0) */
-  .orb-slot:first-child {
-    margin-left: auto;
-  }
-  .orb-slot:last-child {
-    margin-right: auto;
-  }
-  .orb {
-    /* 0.15 × el tamaño: "Regenerativa" entra en una línea aun en las de 66 px */
-    font-size: clamp(0.625rem, calc(var(--size) * 0.15), 0.875rem);
-    hyphens: auto;
-    --dx: 0px;
-    --dy: -3px;
-  }
-  /* Tablet y escritorio (foto a la derecha): el carrusel va en la columna del texto */
-  @media (min-width: 48rem) and (min-height: 561px) {
-    .orbs {
-      --edge: 6px;
-      grid-area: orbs;
-    }
-  }
-
   /* Pantallas anchas: en zigzag por los dos márgenes, de arriba abajo. Con muchas, se achican
      para que entren en el alto (dos por cada "piso" de la columna). */
   @media (min-width: 79.5rem) and (min-height: 600px) {
-    .orbs:not(.is-inline) {
+    .orbs {
       display: block;
       position: absolute;
-      /* sin área: así se ubica sobre todo el hero, no sobre su fila */
-      grid-area: auto;
       inset: 0;
-      margin: 0;
-      padding: 0;
-      overflow: visible;
-      mask-image: none;
-      container-type: normal;
       pointer-events: none;
       --gap-orb: 24px;
       --orb: min(
@@ -691,36 +609,75 @@ const SLIDE_SECONDS = 6;
         calc(2 * var(--stage-h) / (var(--n) + 1) - 16px)
       );
     }
-    .orbs:not(.is-inline) .orb-slot {
-      --orb: inherit;
+    .orb-slot {
       position: absolute;
       top: calc((100% - var(--size)) * var(--at));
-      margin: 0;
       pointer-events: auto;
     }
-    .orbs:not(.is-inline) .orb-slot:not(.is-featured) {
+    .orb-slot:not(.is-featured) {
       --size: calc(var(--orb) * 0.86);
     }
     /* centradas sobre el mismo eje vertical, del lado de afuera del contenido */
-    .orbs:not(.is-inline) .is-left {
+    .is-left {
       right: calc(100% - var(--pad-inline) + var(--gap-orb) + (var(--orb) - var(--size)) / 2);
     }
-    .orbs:not(.is-inline) .is-right {
+    .is-right {
       left: calc(100% - var(--pad-inline) + var(--gap-orb) + (var(--orb) - var(--size)) / 2);
-    }
-    .orbs:not(.is-inline) .orb {
-      font-size: clamp(0.75rem, calc(var(--size) * 0.12), 1.125rem);
-      hyphens: manual;
-      --dx: inherit;
-      --dy: inherit;
     }
   }
 
-  /* Escritorio bajo (notebooks de 1366 × 768, o con zoom): la bajada en una sola línea,
-     así queda lugar para la fila de tratamientos */
-  @media (min-width: 64rem) and (min-height: 561px) and (max-height: 760px) {
-    .hero-lead {
-      max-width: none;
+  /* El resto (celulares, tablets, pantallas bajas): carrusel debajo de los botones */
+  @media (max-width: 79.49rem), (max-height: 599.98px) {
+    .orbs {
+      --orb-gap: 8px;
+      --edge: var(--pad-inline);
+      grid-column: 1 / -1;
+      display: flex;
+      gap: var(--orb-gap);
+      margin: 0 calc(-1 * var(--edge));
+      /* aire arriba y abajo para el flotar y la sombra (el desplazamiento recorta lo que sobresale) */
+      padding: 8px var(--edge) 18px;
+      list-style: none;
+      container-type: inline-size;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity;
+      scroll-padding-inline: var(--edge);
+      scrollbar-width: none;
+      /* se desvanecen en los bordes: se nota que hay más */
+      mask-image: linear-gradient(90deg, transparent, #000 var(--edge), #000 calc(100% - var(--edge)), transparent);
+    }
+    .orbs::-webkit-scrollbar {
+      display: none;
+    }
+    .orb-slot {
+      /* entran 4 y asoma la quinta */
+      --orb: clamp(64px, calc((100cqw - 4 * var(--orb-gap)) / 4.4), 92px);
+      position: relative;
+      flex: none;
+      scroll-snap-align: start;
+    }
+    /* si entran todas, quedan centradas (con desplazamiento, los márgenes automáticos valen 0) */
+    .orb-slot:first-child {
+      margin-left: auto;
+    }
+    .orb-slot:last-child {
+      margin-right: auto;
+    }
+    .orb {
+      /* 0.15 × el tamaño: "Regenerativa" entra en una línea aun en las de 66 px */
+      font-size: clamp(0.625rem, calc(var(--size) * 0.15), 0.875rem);
+      hyphens: auto;
+      --dx: 0px;
+      --dy: -3px;
+    }
+  }
+  /* Tablet y escritorio bajo (foto a la derecha): el carrusel va en la columna del texto */
+  @media (min-width: 48rem) and (min-height: 561px) and (max-width: 79.49rem),
+    (min-width: 48rem) and (min-height: 561px) and (max-height: 599.98px) {
+    .orbs {
+      --edge: 6px;
+      grid-column: 1;
     }
   }
   /* Celular en horizontal (foto a la izquierda): en la columna del texto */
