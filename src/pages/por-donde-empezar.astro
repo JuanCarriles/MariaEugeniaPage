@@ -12,6 +12,11 @@ const icons: Record<string, 'suero' | 'hoja' | 'ola' | 'escudo'> = {
   'climaterio-integral': 'ola',
   'ginecologia-integral': 'escudo',
 };
+// Columnas según cuántos tratamientos haya (sirve para cualquier cantidad):
+// --two: en dos filas · --row: en una fila (hasta 5; con más, en dos) · --others: los accesos chicos
+const n = c.treatments.length;
+const two = Math.max(1, Math.ceil(n / 2));
+const cols = `--two:${two};--row:${n <= 5 ? n : two};--others:${Math.max(1, Math.min(n - 1, 5))}`;
 ---
 <Station path="/por-donde-empezar">
   <div class="stage start">
@@ -20,7 +25,7 @@ const icons: Record<string, 'suero' | 'hoja' | 'ola' | 'escudo'> = {
       <h1 class="start-title" data-recommend-heading data-personal={st.headingPersonalized}>{st.heading}</h1>
     </div>
 
-    <ul class="cards" role="list" data-recommend data-mode="all">
+    <ul class:list={['cards', { 'is-many': n > 5 }]} role="list" data-recommend data-mode="all" style={cols}>
       {c.treatments.map((t) => (
         <li class:list={['card', { 'is-featured': t.featured }]} data-treatment={t.slug}>
           <a class="card-link" href={`/tratamientos/${t.slug}`}>
@@ -131,9 +136,9 @@ const icons: Record<string, 'suero' | 'hoja' | 'ola' | 'escudo'> = {
     color: var(--ink-soft);
   }
 
-  /* Modo personalizado: una sugerida grande + las otras tres como accesos chicos */
+  /* Modo personalizado: una sugerida grande + las otras como accesos chicos */
   .cards[data-mode='personal'] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--others), minmax(0, 1fr));
   }
   .cards[data-mode='personal'] .card:global(.is-suggested) {
     grid-column: 1 / -1;
@@ -149,14 +154,14 @@ const icons: Record<string, 'suero' | 'hoja' | 'ola' | 'escudo'> = {
     height: 64px;
     background: var(--orquidea);
   }
-  .cards[data-mode='personal'] .card:not(:global(.is-suggested)) .card-link {
+  .cards[data-mode='personal'] .card:not(.is-suggested) .card-link {
     padding: 0.6rem 0.8rem;
     align-items: center;
   }
-  .cards[data-mode='personal'] .card:not(:global(.is-suggested)) :is(.card-summary, .card-more, .card-icon) {
+  .cards[data-mode='personal'] .card:not(.is-suggested) :is(.card-summary, .card-more, .card-icon) {
     display: none;
   }
-  .cards[data-mode='personal'] .card:not(:global(.is-suggested)) .card-title {
+  .cards[data-mode='personal'] .card:not(.is-suggested) .card-title {
     font-size: var(--fs-small);
   }
   .cards[data-mode='personal'] .also {
@@ -179,9 +184,41 @@ const icons: Record<string, 'suero' | 'hoja' | 'ola' | 'escudo'> = {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (min-width: 64rem) and (min-height: 700px) {
+  /* Escritorio: el resumen, como mucho en 3 líneas (el detalle está en la página del tratamiento) */
+  @media (min-width: 48rem) {
+    .cards[data-mode='all'] .card-summary {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+      overflow: hidden;
+    }
+  }
+  /* Escritorio alto: en dos filas */
+  @media (min-width: 64rem) and (min-height: 850px) {
     .cards[data-mode='all'] {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(var(--two), minmax(0, 1fr));
+    }
+  }
+  /* Escritorio bajo (notebooks de 1366 × 768, o con zoom): todas en una fila, en columna,
+     y el título en una línea */
+  @media (min-width: 64rem) and (min-height: 561px) and (max-height: 849.98px) {
+    .start-title {
+      max-width: none;
+    }
+    .cards[data-mode='all'] {
+      grid-template-columns: repeat(var(--row), minmax(0, 1fr));
+    }
+    .cards[data-mode='all']:not(.is-many) .card-link {
+      flex-direction: column;
+      gap: var(--sp-2);
+    }
+    .cards[data-mode='all'] .card-icon {
+      width: 36px;
+      height: 36px;
+    }
+    .cards[data-mode='all'].is-many .card-summary {
+      display: none;
     }
   }
   @media (max-height: 560px) {
@@ -190,10 +227,10 @@ const icons: Record<string, 'suero' | 'hoja' | 'ola' | 'escudo'> = {
       display: none !important;
     }
     .cards {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(var(--row), minmax(0, 1fr));
     }
     .cards[data-mode='personal'] {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(var(--others), minmax(0, 1fr));
     }
   }
 </style>

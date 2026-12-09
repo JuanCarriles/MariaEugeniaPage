@@ -487,7 +487,7 @@ const stations: Doc[] = [
     order: 3,
     color: 'agua',
     position: { x: 65, y: 25 },
-    heading: 'Cuatro formas de acompañarte',
+    heading: 'Así te puedo acompañar',
     headingPersonalized: 'Por lo que me contás, podríamos empezar hablando de',
     intro: 'También te puedo acompañar con',
     closing: 'Lo definimos juntas en la consulta, según tu evaluación.',
