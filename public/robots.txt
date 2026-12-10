@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dramoyanomariaeugenia.com.ar/sitemap-index.xml

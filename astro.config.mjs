@@ -7,8 +7,8 @@ import { loadEnv } from 'vite';
 const env = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), '');
 
 export default defineConfig({
-  // Dominio definitivo: [confirmar]. Se usa para el sitemap, canonical y Open Graph.
-  site: env.SITE_URL || 'https://dramoyano.com.ar',
+  // Dominio definitivo. Se usa para el sitemap, canonical y Open Graph.
+  site: env.SITE_URL || 'https://dramoyanomariaeugenia.com.ar',
   // Todo el sitio es estático (SSG). Solo /api/contacto corre en el servidor (prerender = false),
   // como un Cloudflare Worker.
   output: 'static',

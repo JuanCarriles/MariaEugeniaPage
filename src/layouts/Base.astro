@@ -37,8 +37,10 @@ const {
   footer = kind !== 'station',
 } = Astro.props;
 
-const site = Astro.site ?? new URL('https://dramoyano.com.ar');
-const canonical = new URL(Astro.url.pathname.replace(/\/$/, '') || '/', site).href;
+const site = Astro.site ?? new URL('https://dramoyanomariaeugenia.com.ar');
+// Con build.format 'file' la ruta llega como /te-entiendo.html o /index.html: la dirección pública no lleva .html
+const path = Astro.url.pathname.replace(/(\/index)?\.html$/, '').replace(/\/$/, '') || '/';
+const canonical = new URL(path, site).href;
 const og = ogImage?.url ? `${ogImage.url}?w=1200&h=630&fit=crop&fm=jpg` : new URL('/og-default.png', site).href;
 const parent = island?.branchFrom ? c.islands.find((i) => i.id === island.branchFrom) : undefined;
 const parentStation = parent?.kind === 'page' && parent.branchFrom ? c.islands.find((i) => i.id === parent.branchFrom) : parent;
