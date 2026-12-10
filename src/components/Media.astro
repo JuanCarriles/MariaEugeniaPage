@@ -19,7 +19,8 @@ interface Props {
 }
 const { image, need, ratio = '4 / 5', sizes = '(min-width: 64rem) 40vw, 90vw', priority = false, class: cls, tone = 'orquidea', short } = Astro.props;
 const tones = { orquidea: 'var(--orquidea-suave)', agua: 'var(--agua)', nube: 'var(--nube)', papel: 'var(--papel)' };
-const widths = [320, 480, 640, 960, 1280].filter((w) => !image || w <= image.width);
+// 160 y 240: fotos chicas en celular (la de la portada se ve de unos 80–130 px)
+const widths = [160, 240, 320, 480, 640, 960, 1280].filter((w) => !image || w <= image.width);
 ---
 {image ? (
   <Picture

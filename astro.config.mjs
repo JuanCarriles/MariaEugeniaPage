@@ -27,7 +27,8 @@ export default defineConfig({
     },
   },
   trailingSlash: 'never',
-  build: { format: 'file' },
+  // CSS dentro del HTML: la página se dibuja sin esperar otro archivo (PageSpeed: solicitudes que bloquean)
+  build: { format: 'file', inlineStylesheets: 'always' },
   integrations: [
     sitemap({
       filter: (page) => !/\/(gracias|404)(\/|$)/.test(page),

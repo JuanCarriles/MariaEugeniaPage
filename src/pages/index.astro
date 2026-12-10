@@ -325,6 +325,15 @@ const SLIDE_SECONDS = 6;
       padding-inline: 1.05em;
     }
   }
+  /* Celulares angostos: los dos botones siempre uno debajo del otro. Con la fuente definitiva
+     ya pasaba, pero con la provisoria (mientras carga) entraban en una fila: al llegar la fuente,
+     "Pedir turno" bajaba de línea y movía toda la portada (CLS en PageSpeed). */
+  @media (max-width: 27rem) and (min-height: 561px) {
+    .hero-cta {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
   .hero-cta .btn:global(.is-chosen) {
     background: var(--ciruela);
   }
