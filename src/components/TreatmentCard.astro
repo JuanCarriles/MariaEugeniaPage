@@ -4,8 +4,11 @@ import type { Treatment } from '../lib/content';
 
 interface Props {
   t: Treatment;
+  /** Nivel del título de la tarjeta según la página (h2 bajo el h1, h3 bajo un h2) */
+  level?: 2 | 3;
 }
-const { t } = Astro.props;
+const { t, level = 2 } = Astro.props;
+const H = `h${level}` as 'h2' | 'h3';
 ---
 <a class="tcard" href={`/tratamientos/${t.slug}`}>
   <Media
@@ -16,12 +19,12 @@ const { t } = Astro.props;
     sizes="(min-width: 64rem) 30vw, 90vw"
     short="Imagen pendiente · 4:3"
   />
-  <span class="tcard-body">
+  <div class="tcard-body">
     {t.featured && <span class="tag">Destacado</span>}
-    <span class="tcard-title">{t.title}</span>
+    <H class="tcard-title">{t.title}</H>
     <span class="tcard-summary">{t.summary}</span>
     <span class="tcard-more">Conocer {t.title.charAt(0).toLowerCase() + t.title.slice(1)} →</span>
-  </span>
+  </div>
 </a>
 
 <style>
@@ -51,6 +54,9 @@ const { t } = Astro.props;
     padding: 0 var(--sp-2) var(--sp-2);
   }
   .tcard-title {
+    /* es un título (h2/h3) para Google y lectores de pantalla, pero se ve igual que antes */
+    letter-spacing: normal;
+    text-wrap: wrap;
     font-family: var(--font-display);
     font-weight: 600;
     font-size: var(--fs-lead);

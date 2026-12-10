@@ -25,12 +25,12 @@ const icons: Record<string, 'suero' | 'hoja' | 'ola' | 'escudo'> = {
         <li class:list={['card', { 'is-featured': t.featured }]} data-treatment={t.slug}>
           <a class="card-link" href={`/tratamientos/${t.slug}`}>
             <span class="card-icon"><Icon name={icons[t.slug] ?? 'hoja'} /></span>
-            <span class="card-body">
+            <div class="card-body">
               <span class="card-flag tag">Sugerido para vos</span>
-              <span class="card-title">{t.title}</span>
+              <h2 class="card-title">{t.title}</h2>
               <span class="card-summary">{t.summary}</span>
               <span class="card-more">Conocer {t.title.charAt(0).toLowerCase() + t.title.slice(1)} →</span>
-            </span>
+            </div>
           </a>
         </li>
       ))}
@@ -98,6 +98,9 @@ const icons: Record<string, 'suero' | 'hoja' | 'ola' | 'escudo'> = {
     align-content: start;
   }
   .card-title {
+    /* es un título (h2/h3) para Google y lectores de pantalla, pero se ve igual que antes */
+    letter-spacing: normal;
+    text-wrap: wrap;
     font-family: var(--font-display);
     font-weight: 600;
     font-size: calc(var(--fs-lead) * 1.05);

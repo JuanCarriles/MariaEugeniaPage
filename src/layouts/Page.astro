@@ -10,6 +10,7 @@ interface Props {
   crumb?: string;
   jsonld?: Record<string, unknown>[];
   noindex?: boolean;
+  crumbName?: string;
 }
 const props = Astro.props;
 const c = await getContent();

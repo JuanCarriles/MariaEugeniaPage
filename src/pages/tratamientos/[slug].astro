@@ -39,7 +39,7 @@ if (answered.length)
     mainEntity: answered.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })),
   });
 ---
-<Page title={t.seo.title ?? `${t.title} · ${c.settings.name}`} description={t.seo.description ?? t.summary} ogImage={t.seo.ogImage ?? t.image} crumb={`Tratamientos › ${t.shortTitle}`} jsonld={jsonld}>
+<Page title={t.seo.title ?? `${t.title} · ${c.settings.name}`} description={t.seo.description ?? t.summary} ogImage={t.seo.ogImage ?? t.image} crumb={`Tratamientos › ${t.shortTitle}`} crumbName={t.title} jsonld={jsonld}>
   <article class="stage treatment">
     <header class="t-head">
       <div>
@@ -121,7 +121,7 @@ if (answered.length)
       <section class="section" aria-labelledby="h-notas">
         <h2 id="h-notas">Para leer</h2>
         <ul class="posts" role="list">
-          {posts.map((p) => <li><PostCard p={p} /></li>)}
+          {posts.map((p) => <li><PostCard p={p} level={3} /></li>)}
         </ul>
       </section>
     )}

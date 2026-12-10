@@ -3,15 +3,18 @@ import type { Post } from '../lib/content';
 
 interface Props {
   p: Post;
+  /** Nivel del título de la tarjeta según la página (h2 bajo el h1, h3 bajo un h2) */
+  level?: 2 | 3;
 }
-const { p } = Astro.props;
+const { p, level = 2 } = Astro.props;
+const H = `h${level}` as 'h2' | 'h3';
 const date = p.publishedAt
   ? new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${p.publishedAt}T12:00:00`))
   : '';
 ---
 <a class="pcard" href={`/blog/${p.slug}`}>
   {p.category && <span class="pcard-cat">{p.category.title}</span>}
-  <span class="pcard-title">{p.title}</span>
+  <H class="pcard-title">{p.title}</H>
   <span class="pcard-excerpt">{p.excerpt}</span>
   {date && <time class="pcard-date" datetime={p.publishedAt}>{date}</time>}
 </a>
@@ -41,6 +44,9 @@ const date = p.publishedAt
     color: var(--profunda);
   }
   .pcard-title {
+    /* es un título (h2/h3) para Google y lectores de pantalla, pero se ve igual que antes */
+    letter-spacing: normal;
+    text-wrap: wrap;
     font-family: var(--font-display);
     font-weight: 600;
     font-size: var(--fs-lead);

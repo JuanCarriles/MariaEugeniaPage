@@ -19,6 +19,8 @@ interface Props {
   crumb?: string;
   jsonld?: Record<string, unknown>[];
   noindex?: boolean;
+  /** Nombre de la página en las migas de pan del schema (si no, el de su isla o el título) */
+  crumbName?: string;
   footer?: boolean;
 }
 
@@ -34,6 +36,7 @@ const {
   crumb,
   jsonld = [],
   noindex = false,
+  crumbName,
   footer = kind !== 'station',
 } = Astro.props;
 
@@ -45,6 +48,34 @@ const og = ogImage?.url ? `${ogImage.url}?w=1200&h=630&fit=crop&fm=jpg` : new UR
 const parent = island?.branchFrom ? c.islands.find((i) => i.id === island.branchFrom) : undefined;
 const parentStation = parent?.kind === 'page' && parent.branchFrom ? c.islands.find((i) => i.id === parent.branchFrom) : parent;
 
+// Su foto (la de la portada); si todavía no hay, el logo. Es la imagen de la médica en el schema,
+// no la vista previa de cada página.
+const home = c.islands.find((i) => i.path === '/');
+const portrait = home?.images?.[0] ?? home?.image;
+const physicianImage = portrait ? `${portrait.url}?w=1200&fm=jpg` : new URL('/og-default.png', site).href;
+
+// Migas de pan (solo para Google, no se ven): Inicio › sección › página
+const segments = path === '/' ? [] : path.slice(1).split('/');
+const crumbs = segments.map((_, i) => {
+  const p = `/${segments.slice(0, i + 1).join('/')}`;
+  const last = i === segments.length - 1;
+  const name = last ? (crumbName ?? c.islands.find((x) => x.path === p)?.title ?? title.split(' · ')[0]) : c.islands.find((x) => x.path === p)?.title;
+  return name ? { name, url: new URL(p, site).href } : null;
+});
+const breadcrumb =
+  !noindex && crumbs.length && crumbs.every(Boolean)
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [{ name: 'Inicio', url: new URL('/', site).href }, ...(crumbs as { name: string; url: string }[])].map((b, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          name: b.name,
+          item: b.url,
+        })),
+      }
+    : null;
+
 const physician = {
   '@context': 'https://schema.org',
   '@type': 'Physician',
@@ -53,9 +84,10 @@ const physician = {
   description: settings.coreMessage,
   url: site.href,
   logo: new URL('/icon-192.png', site).href,
-  image: og,
+  image: physicianImage,
   telephone: `+${settings.whatsappNumber}`,
-  medicalSpecialty: ['Gynecologic', 'Obstetric'],
+  // Solo ginecología: no atiende embarazos, así que no se presenta como obstetra
+  medicalSpecialty: ['Gynecologic'],
   identifier: { '@type': 'PropertyValue', propertyID: 'Matrícula Provincial (Tucumán)', value: settings.license },
   sameAs: [`https://www.instagram.com/${settings.instagram}/`],
   areaServed: { '@type': 'AdministrativeArea', name: 'Tucumán, Argentina' },
@@ -102,7 +134,7 @@ const data = clientData(c);
     <script is:inline>
       document.documentElement.classList.add('js');
     </script>
-    <script type="application/ld+json" set:html={JSON.stringify([physician, ...jsonld])} />
+    <script type="application/ld+json" set:html={JSON.stringify([physician, ...jsonld, ...(breadcrumb ? [breadcrumb] : [])])} />
     <ClientRouter fallback="swap" />
   </head>
   <body class:list={[`is-${kind}`, { 'has-footer': footer }]} data-island={island?.id ?? ''} data-kind={kind}>

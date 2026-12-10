@@ -111,6 +111,8 @@ export interface Post {
   slug: string;
   excerpt: string;
   publishedAt: string;
+  /** Última edición en Sanity (AAAA-MM-DD); sin Sanity, igual a publishedAt */
+  updatedAt: string;
   category?: { title: string; slug: string };
   treatments: string[];
   body: any[];
@@ -274,6 +276,7 @@ function resolve(docs: Raw[], assets: Map<string, Raw>): Content {
       const cat = deref(p.category);
       return {
         id: p._id, title: p.title, slug: p.slug.current, excerpt: p.excerpt ?? '', publishedAt: p.publishedAt ?? '',
+        updatedAt: String(p._updatedAt ?? p.publishedAt ?? '').slice(0, 10),
         category: cat ? { title: cat.title, slug: cat.slug?.current } : undefined,
         treatments: (p.treatments ?? []).map(treatmentSlug).filter(Boolean), body: p.body ?? [], image: img(p.image), seo: seo(p.seo),
       };

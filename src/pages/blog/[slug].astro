@@ -28,14 +28,19 @@ const jsonld = [
     headline: p.title,
     description: p.excerpt,
     datePublished: p.publishedAt,
+    // si se editó antes de la fecha de publicación (notas programadas), cuenta la publicación
+    dateModified: p.updatedAt > p.publishedAt ? p.updatedAt : p.publishedAt,
     inLanguage: 'es-AR',
     url: new URL(`/blog/${p.slug}`, site).href,
-    author: { '@id': new URL('/#medica', site).href, name: c.settings.name },
+    mainEntityOfPage: new URL(`/blog/${p.slug}`, site).href,
+    image: (p.seo.ogImage ?? p.image) ? `${(p.seo.ogImage ?? p.image)!.url}?w=1200&h=630&fit=crop&fm=jpg` : new URL('/og-default.png', site).href,
+    author: { '@id': new URL('/#medica', site).href, name: c.settings.name, url: new URL('/sobre-mi', site).href },
+    publisher: { '@id': new URL('/#medica', site).href },
     wordCount: words,
   },
 ];
 ---
-<Page title={p.seo.title ?? p.title} description={p.seo.description ?? p.excerpt} ogImage={p.seo.ogImage ?? p.image} crumb="Para leer" jsonld={jsonld}>
+<Page title={p.seo.title ?? p.title} description={p.seo.description ?? p.excerpt} ogImage={p.seo.ogImage ?? p.image} crumb="Para leer" crumbName={p.title} jsonld={jsonld}>
   <article class="stage post">
     <header class="page-head">
       <p class="crumbs"><a href="/blog">Para leer</a>{p.category && <> › {p.category.title}</>}</p>
