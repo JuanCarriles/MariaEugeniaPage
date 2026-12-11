@@ -79,6 +79,7 @@ export interface Station extends IslandInput {
   eyebrow?: string;
   heading?: string;
   headingPersonalized?: string;
+  lead?: string;
   intro?: string;
   question?: string;
   questionHint?: string;
@@ -238,7 +239,7 @@ function resolve(docs: Raw[], assets: Map<string, Raw>): Content {
   const authored: Station[] = ofType('journeyStation').map((j) => ({
     id: j._id, path: j.path ?? '/', title: j.title ?? '', kind: j.kind === 'page' ? 'page' : 'station', order: j.order,
     color: (j.color ?? 'papel') as IslandColor, x: j.position?.x ?? 50, y: j.position?.y ?? 50, branchFrom: j.branchFrom?._ref,
-    eyebrow: j.eyebrow, heading: j.heading, headingPersonalized: j.headingPersonalized, intro: j.intro,
+    eyebrow: j.eyebrow, heading: j.heading, headingPersonalized: j.headingPersonalized, lead: j.lead, intro: j.intro,
     question: j.question, questionHint: j.questionHint,
     options: (j.options ?? []).map((o: any) => ({ symptom: deref(o.symptom)?.slug?.current, goesTo: deref(o.goesTo)?.path })),
     quotes: (j.quotes ?? []).map(clean), closing: j.closing, ctaLabel: j.ctaLabel, ctaLabelEmpty: j.ctaLabelEmpty,

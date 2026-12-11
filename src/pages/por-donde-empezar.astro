@@ -18,6 +18,7 @@ const icons: Record<string, 'suero' | 'hoja' | 'ola' | 'escudo'> = {
     <div class="start-head">
       <p class="tag start-for" data-recommend-for hidden></p>
       <h1 class="start-title" data-recommend-heading data-personal={st.headingPersonalized}>{st.heading}</h1>
+      {st.lead && <p class="start-lead">{st.lead}</p>}
     </div>
 
     <ul class="cards" role="list" data-recommend data-mode="all">
@@ -56,6 +57,14 @@ const icons: Record<string, 'suero' | 'hoja' | 'ola' | 'escudo'> = {
   }
   .start-for {
     margin-bottom: var(--sp-2);
+  }
+  .start-lead {
+    margin-top: var(--sp-2);
+    color: var(--ink-soft);
+  }
+  /* con una sugerencia personalizada el título ya lo dice: el texto general sobra */
+  .start:has(.cards[data-mode='personal']) .start-lead {
+    display: none;
   }
   .cards {
     display: grid;

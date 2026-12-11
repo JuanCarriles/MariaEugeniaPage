@@ -117,7 +117,7 @@ export const siteSettings = defineType({
 const USES: Record<string, string[]> = {
   '/': ['eyebrow', 'heading', 'intro', 'question', 'questionHint', 'options', 'ctaLabel', 'ctaLabelEmpty', 'images'],
   '/te-entiendo': ['heading', 'quotes', 'closing', 'ctaLabel', 'secondaryLink'],
-  '/por-donde-empezar': ['heading', 'headingPersonalized', 'intro', 'closing', 'ctaLabel'],
+  '/por-donde-empezar': ['heading', 'headingPersonalized', 'lead', 'intro', 'closing', 'ctaLabel'],
   '/como-trabajo': ['heading', 'scenes', 'ctaLabel', 'secondaryLink'],
   '/sobre-mi': ['heading', 'scenes', 'ctaLabel'],
   '/donde-atiendo': ['heading', 'scenes', 'ctaLabel'],
@@ -157,6 +157,14 @@ export const journeyStation = defineType({
       type: 'string',
       group: 'contenido',
       hidden: onlyFor('headingPersonalized'),
+    }),
+    defineField({
+      name: 'lead',
+      title: 'Texto antes de las tarjetas',
+      description: 'Se ve debajo del título cuando la visitante todavía no eligió cómo se siente.',
+      type: 'string',
+      group: 'contenido',
+      hidden: onlyFor('lead'),
     }),
     defineField({ name: 'intro', title: 'Bajada', type: 'text', rows: 2, group: 'contenido', hidden: onlyFor('intro') }),
     defineField({ name: 'question', title: 'Pregunta', type: 'string', group: 'contenido', hidden: onlyFor('question') }),
