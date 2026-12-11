@@ -586,18 +586,6 @@ export const contactPage = defineType({
   fields: [
     defineField({ name: 'whatsappIntro', title: 'Texto sobre el mensaje de WhatsApp', type: 'string' }),
     defineField({ name: 'whatsappButton', title: 'Botón de WhatsApp', type: 'string' }),
-    defineField({ name: 'formHeading', title: 'Título del formulario', type: 'string' }),
-    defineField({ name: 'formIntro', title: 'Bajada del formulario', type: 'string' }),
-    defineField({ name: 'formButton', title: 'Botón de enviar', type: 'string' }),
-    defineField({
-      name: 'consentLabel',
-      title: 'Texto del consentimiento',
-      type: 'text',
-      rows: 2,
-      description: 'Lo que la persona acepta antes de enviar (Ley 25.326).',
-    }),
-    defineField({ name: 'successTitle', title: 'Título al enviar', type: 'string' }),
-    defineField({ name: 'successText', title: 'Texto al enviar', type: 'text', rows: 2 }),
   ],
   preview: { prepare: () => ({ title: 'Textos de contacto' }) },
 });

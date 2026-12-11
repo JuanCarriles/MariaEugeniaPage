@@ -661,12 +661,6 @@ const contactPage: Doc = {
   _type: 'contactPage',
   whatsappIntro: 'Así le va a llegar a mi secretaria. Podés cambiarlo antes de enviarlo.',
   whatsappButton: 'Abrir WhatsApp con este mensaje',
-  formHeading: 'Escribime acá',
-  formIntro: 'Dejame tus datos y te contactamos para coordinar.',
-  formButton: 'Enviar mi consulta',
-  consentLabel: 'Leí y acepto la política de privacidad. Mis datos se usan solo para responder mi consulta.',
-  successTitle: 'Recibimos tu consulta',
-  successText: 'Te vamos a escribir para coordinar. Si es urgente, escribinos por WhatsApp.',
 };
 
 const privacyPage: Doc = {

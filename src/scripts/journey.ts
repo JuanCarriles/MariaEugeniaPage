@@ -156,37 +156,6 @@ function initMessage() {
   sync();
 }
 
-/* ───────── Formulario ───────── */
-function initForm() {
-  const form = document.querySelector<HTMLFormElement>('[data-contact-form]');
-  if (!form) return;
-  const t = form.querySelector<HTMLInputElement>('input[name="t"]');
-  if (t) t.value = String(Date.now());
-  const status = form.querySelector<HTMLElement>('[data-form-status]');
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!form.reportValidity()) return;
-    const btn = form.querySelector<HTMLButtonElement>('button[type=submit]');
-    btn?.setAttribute('disabled', '');
-    if (status) status.textContent = 'Enviando…';
-    try {
-      const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || 'No pudimos enviar tu consulta.');
-      track('form_submit', { formulario: 'contacto' });
-      const done = document.querySelector<HTMLElement>('[data-form-done]');
-      form.hidden = true;
-      if (done) {
-        done.hidden = false;
-        done.focus();
-      }
-    } catch (err) {
-      if (status) status.textContent = `${(err as Error).message} Probá de nuevo o escribinos por WhatsApp.`;
-      btn?.removeAttribute('disabled');
-    }
-  });
-}
-
 /* ───────── Indicador y mapa ───────── */
 function markProgress() {
   const visited = getVisited();
@@ -316,7 +285,6 @@ export function initPage() {
   document.fonts?.ready.then(fitVoices);
   initRecommend();
   initMessage();
-  initForm();
   initScenes();
   updateWhatsAppLinks();
   markProgress();

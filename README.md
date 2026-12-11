@@ -2,7 +2,7 @@
 
 Sitio de marca personal de la **Dra. María Eugenia Moyano** (tocoginecóloga, MP 9275, Tucumán): un recorrido guiado estilo Prezi sobre "una laguna con islas unidas por un hilo".
 
-- **Stack:** Astro 6 (SSG) + Sanity (opcional) + Cloudflare Workers (solo el formulario corre en servidor).
+- **Stack:** Astro 6 (SSG) + Sanity (opcional) + Cloudflare Workers (todo estático; los turnos se piden por WhatsApp).
 - **Diseño y decisiones:** ver [`docs/`](docs/) (etapa 1: experiencia; etapa 3: wireframes).
 
 ## Instalar y correr
@@ -70,13 +70,8 @@ El sitio se publica como un **Worker** de Cloudflare: las páginas son archivos 
    - `SITE_URL` (dominio definitivo)
    - `PUBLIC_SANITY_PROJECT_ID`, `PUBLIC_SANITY_DATASET`, `SANITY_READ_TOKEN` (cuando esté Sanity)
    - `PUBLIC_META_PIXEL_ID` (opcional)
-5. **Secretos del Worker** (*Settings → Variables and Secrets*), se leen en cada envío del formulario:
-   - `RESEND_API_KEY`, `CONTACT_TO`, `CONTACT_FROM` — cargalos como tipo **Secret**.
-6. Deploy. Desde ahí, cada `git push` a `main` publica solo, y cada rama tiene su vista previa.
-7. **Dominio:** *Settings → Domains & Routes → Add → Custom domain*. Si el dominio es `.com.ar`, en NIC Argentina delegalo a los servidores DNS que te indica Cloudflare.
-8. **Email:** en Resend verificá el dominio y cargá en Cloudflare DNS los registros que te pide.
-
-Para probar el formulario en local con `npm run preview`, poné las claves en `dist/server/.dev.vars` (no se sube a git). Con `npm run dev` alcanza con `.env`.
+5. Deploy. Desde ahí, cada `git push` a `main` publica solo, y cada rama tiene su vista previa.
+6. **Dominio:** *Settings → Domains & Routes → Add → Custom domain*. Si el dominio es `.com.ar`, en NIC Argentina delegalo a los servidores DNS que te indica Cloudflare.
 
 ## Estructura
 
