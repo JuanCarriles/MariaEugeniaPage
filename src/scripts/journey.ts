@@ -260,10 +260,15 @@ function fitOrbs() {
     list.classList.add('is-inline');
   }
 
-  // Carrusel (en el flujo, debajo de los botones): tiene que entrar en el alto de la pantalla.
-  // Se tolera que la sombra de abajo (parte del relleno) quede justo en el borde.
-  const bottom = list.offsetTop + list.offsetHeight - 12;
-  list.classList.toggle('is-empty', bottom > visibleH);
+  // Carrusel (en el flujo, debajo de los botones): tiene que entrar en el alto de la pantalla, sin
+  // que la portada se pueda desplazar. Si solo sobra el aire de abajo (el de la sombra), se achica
+  // ese aire; si sobra más, el carrusel no se muestra.
+  list.style.paddingBottom = '';
+  const over = main.scrollHeight - main.clientHeight;
+  if (over <= 0) return;
+  const pad = parseFloat(getComputedStyle(list).paddingBottom) || 0;
+  if (over <= pad - 4) list.style.paddingBottom = `${pad - over}px`;
+  else list.classList.add('is-empty');
 }
 let orbFrame = 0;
 addEventListener('resize', () => {
