@@ -333,6 +333,11 @@ const SLIDE_SECONDS = 6;
       flex-direction: column;
       align-items: flex-start;
     }
+    /* En celular "Pedir turno" ya está siempre visible en el encabezado: el de acá sobra y su
+       lugar lo usa la fila de tratamientos, que si no, no entra en la pantalla. */
+    .btn-turno {
+      display: none;
+    }
   }
   .hero-cta .btn:global(.is-chosen) {
     background: var(--ciruela);
