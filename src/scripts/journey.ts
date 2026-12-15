@@ -270,12 +270,28 @@ function fitOrbs() {
   if (over <= pad - 4) list.style.paddingBottom = `${pad - over}px`;
   else list.classList.add('is-empty');
 }
+/* ───────── Aviso médico al costado de la barra: solo si entra sin tocarla ───────── */
+function fitLegal() {
+  const note = document.querySelector<HTMLElement>('.legal-mini');
+  const bar = document.querySelector<HTMLElement>('.indicator');
+  if (!note || !bar) return;
+  note.classList.remove('is-wrapped', 'is-hidden');
+  if (getComputedStyle(note).display === 'none') return;
+  const AIR = 16;
+  const fits = () => note.getBoundingClientRect().right + AIR <= bar.getBoundingClientRect().left;
+  if (fits()) return;
+  note.classList.add('is-wrapped');
+  if (fits()) return;
+  note.classList.add('is-hidden');
+}
+
 let orbFrame = 0;
 addEventListener('resize', () => {
   cancelAnimationFrame(orbFrame);
   orbFrame = requestAnimationFrame(() => {
     fitOrbs();
     fitVoices();
+    fitLegal();
   });
 });
 
@@ -288,6 +304,8 @@ export function initPage() {
   initVoices();
   fitVoices();
   document.fonts?.ready.then(fitVoices);
+  fitLegal();
+  document.fonts?.ready.then(fitLegal);
   initRecommend();
   initMessage();
   initScenes();
