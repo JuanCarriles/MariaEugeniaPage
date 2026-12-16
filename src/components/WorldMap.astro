@@ -337,6 +337,11 @@ const legendCss = variants
     font-weight: 500;
     background: color-mix(in srgb, var(--papel) 80%, transparent);
   }
+  /* la regla de arriba pesa más que la del hover: sin esta, el texto claro queda sobre fondo claro */
+  .map-label.is-page a:hover,
+  .map-label.is-page a.is-here {
+    background: var(--ciruela);
+  }
   .map-label.is-islet a {
     font-size: var(--islet-fs, clamp(0.6875rem, 1.25cqw, 0.875rem));
     font-family: var(--font-body);
