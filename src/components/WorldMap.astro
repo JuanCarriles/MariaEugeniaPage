@@ -5,7 +5,7 @@
  * Usa exactamente la misma geometría que la cámara (src/lib/world.ts).
  */
 import {
-  layoutWorld, isletGroups, legendReserve, ISLAND_FILL, LEGEND_COMPACT, LAGOON, PAPER, THREAD, INK, LABEL_GAP, LABEL_SIDE_GAP, LEGEND_GAP,
+  layoutWorld, isletGroups, legendReserve, ISLAND_FILL, LAGOON, PAPER, THREAD, INK, LABEL_GAP, LABEL_SIDE_GAP, LEGEND_GAP,
   type Island, type Orientation,
 } from '../lib/world';
 import type { Station } from '../lib/content';
@@ -22,31 +22,23 @@ const labelAt = (i: Island, w: number, h: number) => {
   if (i.labelSide === 'left') return `left:${pct(i.cx - i.r - LABEL_SIDE_GAP, w)};top:${pct(i.cy, h)}`;
   return `left:${pct(i.cx, w)};top:${pct(i.cy + i.r + LABEL_GAP, h)}`;
 };
-/* Cuando el mapa queda chico, las etiquetas de las islitas (tratamientos) no entran sin pisarse:
-   se ocultan y sus nombres pasan a una lista aparte, debajo del mapa vertical o al costado del
-   horizontal, en un lugar que se le reserva. La condición depende del lugar disponible (el
-   escenario) y la cuenta es la misma que usa la cámara (legendShown en src/lib/world.ts). */
+/* Los nombres de las islitas (tratamientos) van en una lista aparte, en un lugar que se le reserva:
+   en el mapa vertical (celulares y tablets paradas), siempre, en un renglón deslizable debajo del mapa;
+   en el horizontal, en una columna al costado solo cuando sus etiquetas no entran en el mapa sin
+   pisarse. Mientras se ve la lista, esas etiquetas se ocultan. Misma cuenta que la cámara
+   (legendShown y legendReserve en src/lib/world.ts). Solo variables: las reglas que las usan están
+   abajo, en el estilo del componente. */
 const px = (n: number) => `${n.toFixed(2)}px`;
+const legendOn = '--legend: flex; --islet-fs: 0px; --islet-pad: 0; --islet-bg: none; --islet-sh: none;';
 const legendCss = variants
   .map((o) => {
     const L = layoutWorld(islands, o);
     const R = legendReserve(L);
     if (!R) return '';
+    if (o === 'portrait') return `.map-portrait { --reserve: ${R}px; ${legendOn} }`;
     const F = L.isletLabelsFrom;
-    const ratio = L.w / L.h;
-    // Igual que legendShown y legendSpace (src/lib/world.ts). Solo variables: las reglas que las usan
-    // están abajo, en el estilo del componente.
-    const when = `(max-width: ${px(F - 0.02)}) or (max-height: ${px(F / ratio - 0.02)})`;
-    const space =
-      o === 'portrait' ? `clamp(${LEGEND_COMPACT}px, 100cqh - 100cqw * ${(L.h / L.w).toFixed(5)}, ${R}px)` : `${R}px`;
-    const hide = '--legend: flex; --islet-fs: 0px; --islet-pad: 0; --islet-bg: none; --islet-sh: none;';
-    return [
-      `@container map-stage ${when} { .map-${o} { --reserve: ${space}; ${hide} } }`,
-      // Si no entra la lista completa, un solo renglón que se desliza de costado
-      o === 'portrait'
-        ? `@container legend (max-height: ${px(R - LEGEND_GAP - 0.5)}) { .map-portrait .legend-inner { --lg-wrap: nowrap; --lg-justify: flex-start; --lg-ox: auto; --lg-mask: linear-gradient(to right, #000 calc(100% - 28px), transparent); } }`
-        : '',
-    ].join('\n');
+    const when = `(max-width: ${px(F - 0.02)}) or (max-height: ${px(F / (L.w / L.h) - 0.02)})`;
+    return `@container map-stage ${when} { .map-landscape { --reserve: ${R}px; ${legendOn} } }`;
   })
   .join('\n');
 ---
@@ -199,22 +191,35 @@ const legendCss = variants
     gap: 6px;
     width: 100%;
   }
+  /* Vertical: un renglón que se desliza de costado (carrusel), que se desvanece a la derecha */
   .map-portrait .map-legend {
-    container: legend / size;
     width: 100%;
     height: calc(var(--reserve, 0px) - var(--legend-gap));
   }
   .map-portrait .legend-inner {
     height: 100%;
-    flex-wrap: var(--lg-wrap, wrap);
-    align-content: flex-start;
     align-items: center;
-    justify-content: var(--lg-justify, center);
-    overflow-x: var(--lg-ox, visible);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 4px;
     scrollbar-width: none;
-    mask-image: var(--lg-mask, none);
-    /* lugar para la sombra de las etiquetas */
-    padding-block: 2px 6px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    /* arriba y abajo, lugar para la sombra de las etiquetas; a la derecha, para que al final del
+       recorrido la última no quede bajo el desvanecido */
+    padding: 2px 30px 6px 4px;
+  }
+  .map-portrait .legend-head,
+  .map-portrait .map-legend li {
+    scroll-snap-align: start;
+  }
+  /* Si entra todo (tablets), queda centrado; si no, arranca del borde (los márgenes automáticos valen 0) */
+  .map-portrait .legend-head {
+    flex: none;
+    margin-left: auto;
+  }
+  .map-portrait .map-legend li:last-child {
+    margin-right: auto;
   }
   .map-portrait .legend-inner::-webkit-scrollbar {
     display: none;

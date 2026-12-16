@@ -10,7 +10,7 @@
  * se aleja lo justo para ver origen y destino, recorre el hilo y se vuelve a acercar.
  */
 import {
-  layoutWorld, islandForPath, ISLAND_FILL, LAGOON, PAPER, THREAD, INK, BLOB_MIN, MAP_HINT_H, MAP_MIN_H, legendSpace, legendShown,
+  layoutWorld, islandForPath, ISLAND_FILL, LAGOON, PAPER, THREAD, INK, BLOB_MIN, MAP_HINT_H, MAP_MIN_H, legendReserve, legendShown,
   type WorldLayout, type Orientation, type IslandInput,
 } from '../lib/world';
 
@@ -130,7 +130,7 @@ export class Camera {
       // Misma cuenta que WorldMap.astro: la línea de arriba y, si va, la lista de las islitas.
       const areaH = Math.max(MAP_MIN_H, this.vh - header - ind - 16 - MAP_HINT_H);
       const areaW = this.vw - 24;
-      const R = legendShown(L, areaW, areaH) ? legendSpace(L, areaW, areaH) : 0;
+      const R = legendShown(L, areaW, areaH) ? legendReserve(L) : 0;
       const portrait = L.orientation === 'portrait';
       width = portrait ? Math.min(areaW, ((areaH - R) * L.w) / L.h) : Math.min(areaW - R, (areaH * L.w) / L.h);
       const height = (width * L.h) / L.w;
