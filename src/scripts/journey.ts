@@ -173,7 +173,7 @@ function markProgress() {
   const here = last ? d.islands.find((i) => i.path === last.split('#')[0]) : undefined;
   if (here) {
     document.querySelectorAll(`.isle[data-island="${here.id}"]`).forEach((g) => g.classList.add('is-here'));
-    document.querySelectorAll<HTMLElement>(`.map-label a[data-island="${here.id}"]`).forEach((a) => {
+    document.querySelectorAll<HTMLElement>(`.map-label a[data-island="${here.id}"], .map-legend a[data-island="${here.id}"]`).forEach((a) => {
       a.classList.add('is-here');
       a.setAttribute('aria-current', 'location');
     });

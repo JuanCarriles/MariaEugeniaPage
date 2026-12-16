@@ -59,6 +59,79 @@ export const LABEL_SIDE_GAP = 18;
 
 export const WORLD = { w: 3000, h: 2200 } as const;
 
+/** Alto (px) de la línea "Tocá una isla para ir." que va arriba del mapa en /mapa. */
+export const MAP_HINT_H = 30;
+/** Alto mínimo (px) del lugar del mapa en /mapa (el min-height de .map-stage). */
+export const MAP_MIN_H = 180;
+/** Separación (px) entre el mapa y la lista de nombres de las islitas. */
+export const LEGEND_GAP = 12;
+
+/** Islitas (tratamientos) agrupadas por su isla madre, en el orden del mapa. */
+export function isletGroups(L: WorldLayout) {
+  const groups: { mother: Island; items: Island[] }[] = [];
+  for (const i of L.islands) {
+    if (i.level !== 'islet') continue;
+    const mother = L.islands.find((m) => m.id === i.branchFrom);
+    if (!mother) continue;
+    let g = groups.find((x) => x.mother === mother);
+    if (!g) groups.push((g = { mother, items: [] }));
+    g.items.push(i);
+  }
+  return groups;
+}
+
+/** Lugar (px) que se reserva para la lista de nombres de las islitas cuando sus etiquetas no entran
+    en el mapa (mapas chicos): debajo del mapa vertical (alto) o al costado del horizontal (ancho).
+    Incluye la separación. Lo usan WorldMap.astro y la cámara, así los dos encuadran igual. */
+export function legendReserve(L: WorldLayout): number {
+  const groups = isletGroups(L);
+  if (!groups.length) return 0;
+  const chip = (t: string) => t.length * 7.4 + 34; // texto de 12 px + punto + relleno
+  const head = (t: string) => t.length * 7.8 + 10;
+  if (L.orientation === 'landscape') {
+    const wid = Math.max(...groups.flatMap((g) => [head(g.mother.title), ...g.items.map((i) => chip(i.title))]));
+    return Math.ceil(wid + LEGEND_GAP);
+  }
+  // Vertical: renglones de 320 px (el celular más angosto), con el nombre de la madre al principio.
+  const ROW = 320;
+  const ROW_H = 28;
+  const GAP = 6;
+  let rows = 0;
+  for (const g of groups) {
+    rows++;
+    let x = head(g.mother.title);
+    for (const i of g.items) {
+      const w = chip(i.title);
+      if (x + GAP + w > ROW) {
+        rows++;
+        x = w;
+      } else x += GAP + w;
+    }
+  }
+  return Math.ceil(LEGEND_GAP + rows * ROW_H + (rows - 1) * GAP + 8); // + 8: lugar para la sombra
+}
+
+/** Alto (px) de la lista en su forma compacta: un solo renglón que se desliza de costado (con la separación). */
+export const LEGEND_COMPACT = LEGEND_GAP + 30;
+
+/** Si en un lugar de W × H px para el mapa (sin la línea de arriba) las etiquetas de las islitas no
+    entran y por eso va la lista aparte: cuando el mapa, ocupando todo el lugar, queda más chico que
+    el ancho para el que se ubicaron las etiquetas. Misma cuenta que las reglas de WorldMap.astro. */
+export function legendShown(L: WorldLayout, W: number, H: number): boolean {
+  if (!legendReserve(L)) return false;
+  const F = L.isletLabelsFrom;
+  return W < F || H < F / (L.w / L.h);
+}
+
+/** Lugar (px) que ocupa la lista cuando se muestra. En el mapa vertical, el que sobra debajo del mapa
+    a todo el ancho, entre la forma compacta y la lista completa: así la lista nunca achica el mapa más
+    de lo necesario. En el horizontal, el ancho de la columna. */
+export function legendSpace(L: WorldLayout, W: number, H: number): number {
+  const R = legendReserve(L);
+  if (L.orientation === 'landscape') return R;
+  return Math.min(R, Math.max(LEGEND_COMPACT, H - (W * L.h) / L.w));
+}
+
 export const ISLAND_FILL: Record<IslandColor, string> = {
   nube: '#F6CFE2',
   papel: '#FFFBFD',

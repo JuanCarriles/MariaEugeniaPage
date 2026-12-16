@@ -20,17 +20,21 @@ const c = await getContent();
 <style>
   :global(body.is-map) {
     background: var(--lago);
+    /* la línea de arriba ocupa su propio renglón: el mapa (WorldMap) se achica para dejarle lugar */
+    --map-hint-h: 30px; /* = MAP_HINT_H en src/lib/world.ts (lo usa la cámara) */
   }
   :global(html[data-color='papel']):has(body.is-map) {
     background: var(--lago);
   }
+  /* En su propio renglón, arriba del mapa: nunca tapa una isla */
   .map-hint {
-    position: absolute;
-    top: calc(var(--sp-1) * -1);
-    left: 50%;
-    translate: -50% 0;
-    z-index: 2;
+    height: var(--map-hint-h);
+    margin: 0;
+    padding-inline: var(--sp-3);
+    overflow: hidden;
+    text-align: center;
     font-size: var(--fs-small);
+    line-height: var(--map-hint-h);
     color: var(--ciruela);
     white-space: nowrap;
   }

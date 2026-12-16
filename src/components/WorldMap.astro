@@ -4,7 +4,10 @@
  * Funciona sin JavaScript. Dos variantes: horizontal (S de 3 filas) y vertical (transpuesta).
  * Usa exactamente la misma geometría que la cámara (src/lib/world.ts).
  */
-import { layoutWorld, ISLAND_FILL, LAGOON, PAPER, THREAD, INK, LABEL_GAP, LABEL_SIDE_GAP, type Island, type Orientation } from '../lib/world';
+import {
+  layoutWorld, isletGroups, legendReserve, ISLAND_FILL, LEGEND_COMPACT, LAGOON, PAPER, THREAD, INK, LABEL_GAP, LABEL_SIDE_GAP, LEGEND_GAP,
+  type Island, type Orientation,
+} from '../lib/world';
 import type { Station } from '../lib/content';
 
 interface Props {
@@ -19,13 +22,41 @@ const labelAt = (i: Island, w: number, h: number) => {
   if (i.labelSide === 'left') return `left:${pct(i.cx - i.r - LABEL_SIDE_GAP, w)};top:${pct(i.cy, h)}`;
   return `left:${pct(i.cx, w)};top:${pct(i.cy + i.r + LABEL_GAP, h)}`;
 };
+/* Cuando el mapa queda chico, las etiquetas de las islitas (tratamientos) no entran sin pisarse:
+   se ocultan y sus nombres pasan a una lista aparte, debajo del mapa vertical o al costado del
+   horizontal, en un lugar que se le reserva. La condición depende del lugar disponible (el
+   escenario) y la cuenta es la misma que usa la cámara (legendShown en src/lib/world.ts). */
+const px = (n: number) => `${n.toFixed(2)}px`;
+const legendCss = variants
+  .map((o) => {
+    const L = layoutWorld(islands, o);
+    const R = legendReserve(L);
+    if (!R) return '';
+    const F = L.isletLabelsFrom;
+    const ratio = L.w / L.h;
+    // Igual que legendShown y legendSpace (src/lib/world.ts). Solo variables: las reglas que las usan
+    // están abajo, en el estilo del componente.
+    const when = `(max-width: ${px(F - 0.02)}) or (max-height: ${px(F / ratio - 0.02)})`;
+    const space =
+      o === 'portrait' ? `clamp(${LEGEND_COMPACT}px, 100cqh - 100cqw * ${(L.h / L.w).toFixed(5)}, ${R}px)` : `${R}px`;
+    const hide = '--legend: flex; --islet-fs: 0px; --islet-pad: 0; --islet-bg: none; --islet-sh: none;';
+    return [
+      `@container map-stage ${when} { .map-${o} { --reserve: ${space}; ${hide} } }`,
+      // Si no entra la lista completa, un solo renglón que se desliza de costado
+      o === 'portrait'
+        ? `@container legend (max-height: ${px(R - LEGEND_GAP - 0.5)}) { .map-portrait .legend-inner { --lg-wrap: nowrap; --lg-justify: flex-start; --lg-ox: auto; --lg-mask: linear-gradient(to right, #000 calc(100% - 28px), transparent); } }`
+        : '',
+    ].join('\n');
+  })
+  .join('\n');
 ---
 <div class="map-stage">
   {variants.map((o) => {
     const L = layoutWorld(islands, o);
     const ordered = [...L.stations, ...L.islands.filter((i) => i.kind === 'page')];
     return (
-      <div class:list={['map-frame', `map-${o}`, `islets-from-${L.isletLabelsFrom}`]} style={`--w:${L.w};--h:${L.h}`}>
+      <div class:list={['map-variant', `map-${o}`]} style={`--w:${L.w};--h:${L.h};--legend-gap:${LEGEND_GAP}px`}>
+      <div class="map-frame">
         <svg viewBox={`0 0 ${L.w} ${L.h}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
           <rect width={L.w} height={L.h} fill={LAGOON} rx="60" />
           <g fill="none" stroke={PAPER} stroke-opacity="0.55" stroke-width="5">
@@ -83,24 +114,55 @@ const labelAt = (i: Island, w: number, h: number) => {
           ))}
         </ol>
       </div>
+      {isletGroups(L).map((g) => (
+        <div class="map-legend">
+          <div class="legend-inner">
+          <span class="legend-head">{g.mother.title}</span>
+          <ul role="list">
+            {g.items.map((i) => (
+              <li>
+                <a href={i.path} data-island={i.id}>
+                  <span class="legend-dot" style={`background:${ISLAND_FILL[i.color]}`} aria-hidden="true"></span>
+                  {i.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+          </div>
+        </div>
+      ))}
+      </div>
     );
   })}
 </div>
+<Fragment set:html={legendCss ? `<style>${legendCss}</style>` : ''} />
 
 <style>
   .map-stage {
-    container-type: size;
+    container: map-stage / size;
     position: relative;
-    height: calc(100svh - var(--header-h) - var(--indicator-h) - var(--sp-4));
-    min-height: 320px;
+    height: calc(100svh - var(--header-h) - var(--indicator-h) - var(--sp-4) - var(--map-hint-h, 0px));
+    /* = MAP_MIN_H en src/lib/world.ts. Bajo, para que en celulares acostados el mapa no quede
+       detrás de la barra de abajo: ahí se achica. */
+    min-height: 180px;
     display: grid;
-    place-items: center;
+    place-items: stretch;
     padding-inline: var(--sp-3);
+  }
+  /* El mapa y, si hace falta, la lista de nombres de las islitas: centrados juntos */
+  .map-variant {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--legend-gap);
+    min-width: 0;
+    min-height: 0;
   }
   .map-frame {
     container-type: inline-size;
     position: relative;
-    width: min(100cqw, 100cqh * var(--w) / var(--h));
+    flex: none;
+    width: min(100cqw - var(--reserve, 0px), 100cqh * var(--w) / var(--h));
     aspect-ratio: var(--w) / var(--h);
   }
   .map-frame svg {
@@ -110,14 +172,106 @@ const labelAt = (i: Island, w: number, h: number) => {
   }
   .map-portrait {
     display: none;
+    flex-direction: column;
+  }
+  .map-portrait .map-frame {
+    width: min(100cqw, (100cqh - var(--reserve, 0px)) * var(--w) / var(--h));
   }
   @media (orientation: portrait) {
     .map-landscape {
       display: none;
     }
     .map-portrait {
-      display: block;
+      display: flex;
     }
+  }
+  /* Lista de nombres de las islitas (solo cuando sus etiquetas no entran en el mapa).
+     Ocupa exactamente el lugar reservado, así el encuadre coincide con el de la cámara. */
+  .map-legend {
+    display: var(--legend, none);
+    flex: none;
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+  .legend-inner {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+  }
+  .map-portrait .map-legend {
+    container: legend / size;
+    width: 100%;
+    height: calc(var(--reserve, 0px) - var(--legend-gap));
+  }
+  .map-portrait .legend-inner {
+    height: 100%;
+    flex-wrap: var(--lg-wrap, wrap);
+    align-content: flex-start;
+    align-items: center;
+    justify-content: var(--lg-justify, center);
+    overflow-x: var(--lg-ox, visible);
+    scrollbar-width: none;
+    mask-image: var(--lg-mask, none);
+    /* lugar para la sombra de las etiquetas */
+    padding-block: 2px 6px;
+  }
+  .map-portrait .legend-inner::-webkit-scrollbar {
+    display: none;
+  }
+  .map-landscape .map-legend {
+    width: calc(var(--reserve, 0px) - var(--legend-gap));
+    max-height: 100%;
+    overflow: auto;
+  }
+  .map-landscape .legend-inner {
+    flex-direction: column;
+  }
+  .map-legend ul {
+    display: contents;
+    margin: 0;
+    padding: 0;
+  }
+  .map-landscape .map-legend ul {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .map-legend li {
+    flex: none;
+  }
+  .legend-head {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.8125rem;
+    color: var(--ciruela);
+    padding-inline: 2px;
+  }
+  .map-legend a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 0 0.75em 0 0.4em;
+    border-radius: var(--r-pill);
+    background: var(--papel);
+    color: var(--ciruela);
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: var(--sh-pill);
+  }
+  .legend-dot {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px rgb(58 31 51 / 0.25);
+  }
+  .map-legend a:hover,
+  .map-legend a.is-here {
+    background: var(--ciruela);
+    color: var(--papel);
   }
   .map-labels {
     position: absolute;
@@ -184,84 +338,20 @@ const labelAt = (i: Island, w: number, h: number) => {
     background: color-mix(in srgb, var(--papel) 80%, transparent);
   }
   .map-label.is-islet a {
-    font-size: clamp(0.6875rem, 1.25cqw, 0.875rem);
+    font-size: var(--islet-fs, clamp(0.6875rem, 1.25cqw, 0.875rem));
     font-family: var(--font-body);
     font-weight: 400;
   }
-  /* Las etiquetas de las islitas se ocultan en mapas más chicos que aquel para el que se ubicaron
-     (src/lib/world.ts, LABEL_FRAMES): así nunca se pisan. Se oculta solo el texto: la zona táctil
-     sobre la pelotita queda, y el nombre sigue disponible para lectores de pantalla. */
-  @container (max-width: 329.98px) {
-    .map-label.is-islet a {
-      font-size: 0;
-      padding: 0;
-      background: none;
-      box-shadow: none;
-    }
+  /* Etiqueta de islita oculta (la regla que lo decide está arriba, en legendCss): queda la zona
+     táctil sobre la pelotita y el nombre para lectores de pantalla. */
+  .map-label.is-islet a {
+    padding: var(--islet-pad, 0.2em 0.7em);
+    background: var(--islet-bg, var(--papel));
+    box-shadow: var(--islet-sh, var(--sh-pill));
   }
-  @container (max-width: 399.98px) {
-    .islets-from-400 .map-label.is-islet a {
-      font-size: 0;
-      padding: 0;
-      background: none;
-      box-shadow: none;
-    }
-  }
-  @container (max-width: 479.98px) {
-    .islets-from-480 .map-label.is-islet a {
-      font-size: 0;
-      padding: 0;
-      background: none;
-      box-shadow: none;
-    }
-  }
-  @container (max-width: 559.98px) {
-    .islets-from-560 .map-label.is-islet a {
-      font-size: 0;
-      padding: 0;
-      background: none;
-      box-shadow: none;
-    }
-  }
-  @container (max-width: 599.98px) {
-    .islets-from-600 .map-label.is-islet a {
-      font-size: 0;
-      padding: 0;
-      background: none;
-      box-shadow: none;
-    }
-  }
-  @container (max-width: 679.98px) {
-    .islets-from-680 .map-label.is-islet a {
-      font-size: 0;
-      padding: 0;
-      background: none;
-      box-shadow: none;
-    }
-  }
-  @container (max-width: 719.98px) {
-    .islets-from-720 .map-label.is-islet a {
-      font-size: 0;
-      padding: 0;
-      background: none;
-      box-shadow: none;
-    }
-  }
-  @container (max-width: 739.98px) {
-    .islets-from-740 .map-label.is-islet a {
-      font-size: 0;
-      padding: 0;
-      background: none;
-      box-shadow: none;
-    }
-  }
-  @container (max-width: 779.98px) {
-    .islets-from-780 .map-label.is-islet a {
-      font-size: 0;
-      padding: 0;
-      background: none;
-      box-shadow: none;
-    }
+  .map-label.is-islet a:hover,
+  .map-label.is-islet a.is-here {
+    background: var(--islet-bg, var(--ciruela));
   }
   .seg-walked {
     stroke: #2a6f66;

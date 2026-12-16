@@ -10,7 +10,7 @@
  * se aleja lo justo para ver origen y destino, recorre el hilo y se vuelve a acercar.
  */
 import {
-  layoutWorld, islandForPath, ISLAND_FILL, LAGOON, PAPER, THREAD, INK, BLOB_MIN,
+  layoutWorld, islandForPath, ISLAND_FILL, LAGOON, PAPER, THREAD, INK, BLOB_MIN, MAP_HINT_H, MAP_MIN_H, legendSpace, legendShown,
   type WorldLayout, type Orientation, type IslandInput,
 } from '../lib/world';
 
@@ -127,12 +127,15 @@ export class Camera {
     } else {
       const header = document.querySelector('.site-header')?.getBoundingClientRect().height ?? 56;
       const ind = document.querySelector('.indicator-wrap')?.getBoundingClientRect().height ?? 56;
-      const areaH = Math.max(320, this.vh - header - ind - 16);
+      // Misma cuenta que WorldMap.astro: la línea de arriba y, si va, la lista de las islitas.
+      const areaH = Math.max(MAP_MIN_H, this.vh - header - ind - 16 - MAP_HINT_H);
       const areaW = this.vw - 24;
-      width = Math.min(areaW, (areaH * L.w) / L.h);
+      const R = legendShown(L, areaW, areaH) ? legendSpace(L, areaW, areaH) : 0;
+      const portrait = L.orientation === 'portrait';
+      width = portrait ? Math.min(areaW, ((areaH - R) * L.w) / L.h) : Math.min(areaW - R, (areaH * L.w) / L.h);
       const height = (width * L.h) / L.w;
-      left = (this.vw - width) / 2;
-      top = header + (areaH - height) / 2;
+      left = (this.vw - width - (portrait ? 0 : R)) / 2;
+      top = header + MAP_HINT_H + (areaH - height - (portrait ? R : 0)) / 2;
     }
     const k = width / L.w;
     return { x: (this.vw / 2 - left) / k, y: (this.vh / 2 - top) / k, w: this.vw / k };
