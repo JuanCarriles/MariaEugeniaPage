@@ -47,6 +47,9 @@ export interface Treatment {
   shortTitle: string;
   slug: string;
   featured: boolean;
+  /** Colores de la pelotita del inicio (nombres de la paleta). Vacíos: los de siempre. */
+  orbColor?: string;
+  orbBorder?: string;
   order: number;
   summary: string;
   forWhom: string;
@@ -224,6 +227,7 @@ function resolve(docs: Raw[], assets: Map<string, Raw>): Content {
 
   const treatments: Treatment[] = ofType('treatment').sort(byOrder).map((t) => ({
     id: t._id, title: t.title, shortTitle: t.shortTitle ?? t.title, slug: t.slug?.current, featured: !!t.featured,
+    orbColor: t.orbColor, orbBorder: t.orbBorder,
     order: t.order ?? 99, summary: t.summary ?? '', forWhom: t.forWhom ?? '', patientQuotes: (t.patientQuotes ?? []).map(clean),
     steps: t.steps ?? [], includes: t.includes ?? [], faqs: t.faqs ?? [], image: img(t.image),
     gallery: (t.gallery ?? []).map(img).filter(Boolean) as Img[],

@@ -16,6 +16,20 @@ const next = c.stations[1];
 // carrusel que se desliza de costado. Sirve para cualquier cantidad.
 const orbs = c.treatments;
 const orbAt = (i: number) => (orbs.length < 2 ? 0.4 : 0.03 + (0.94 * i) / (orbs.length - 1));
+// Colores elegidos en Sanity (nombres de la paleta). Sin elegir, quedan los de siempre (look-1…4).
+// El texto va claro sobre los rellenos oscuros y ciruela sobre los claros.
+const PALETTE = ['papel', 'nube', 'agua', 'orquidea', 'laguna', 'profunda', 'ciruela'];
+const DARK = ['laguna', 'profunda', 'ciruela'];
+const orbColors = (t: (typeof orbs)[number]) => {
+  const fill = t.orbColor && PALETTE.includes(t.orbColor) ? t.orbColor : undefined;
+  const line = t.orbBorder && PALETTE.includes(t.orbBorder) ? t.orbBorder : undefined;
+  return [
+    fill && `--orb-bg:var(--${fill});--orb-ink:var(--${DARK.includes(fill) ? 'papel' : 'ciruela'})`,
+    line && `--orb-line:var(--${line})`,
+  ]
+    .filter(Boolean)
+    .join(';');
+};
 
 // Carrusel de fotos. Mientras no haya fotos cargadas, pasan marcadores con la foto que falta en cada lugar.
 const PENDING = [
@@ -149,7 +163,7 @@ const SLIDE_SECONDS = 6;
           ]}
           style={`--in-d:${Math.min(450 + i * 90, 1200)}ms;--at:${orbAt(i).toFixed(3)}`}
         >
-          <a class="orb" href={`/tratamientos/${t.slug}`} aria-label={`Tratamiento: ${t.title}`}>
+          <a class="orb" href={`/tratamientos/${t.slug}`} aria-label={`Tratamiento: ${t.title}`} style={orbColors(t) || undefined}>
             <span>{t.shortTitle}</span>
           </a>
         </li>
@@ -483,7 +497,7 @@ const SLIDE_SECONDS = 6;
     height: 100%;
     padding: 0.3em;
     border-radius: 50%;
-    border: 3px solid var(--papel);
+    border: 3px solid var(--orb-line, var(--papel));
     background: var(--orb-bg, var(--papel));
     color: var(--orb-ink, var(--ciruela));
     box-shadow: var(--sh-sticker);

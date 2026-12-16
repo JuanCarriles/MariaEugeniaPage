@@ -16,6 +16,7 @@ import UsersIcon from '@sanity/icons/Users';
 import BulbOutlineIcon from '@sanity/icons/BulbOutline';
 import EnvelopeIcon from '@sanity/icons/Envelope';
 import { imageField } from './objects';
+import { PaletteInput, paletteList } from './PaletteInput';
 
 const slugField = (source: string, description?: string) =>
   defineField({
@@ -352,6 +353,33 @@ export const treatment = defineType({
       group: 'resumen',
       initialValue: false,
       description: 'Los destacados aparecen primero y más grandes.',
+    }),
+    defineField({
+      name: 'orbColor',
+      title: 'Color de la pelotita',
+      type: 'string',
+      group: 'resumen',
+      description:
+        'El relleno de la pelotita del inicio. El texto se pone claro u oscuro solo, para que se lea. ' +
+        '"Automático" usa los colores de siempre, que van rotando. El verde laguna no está porque ningún texto se lee bien encima.',
+      options: { list: paletteList(['papel', 'nube', 'agua', 'orquidea', 'profunda', 'ciruela']) },
+      components: { input: PaletteInput },
+    }),
+    defineField({
+      name: 'orbBorder',
+      title: 'Borde de la pelotita',
+      type: 'string',
+      group: 'resumen',
+      description: 'Elegí uno distinto del relleno, sobre todo si la pelotita es clara. "Automático" la deja con borde blanco.',
+      options: { list: paletteList(['papel', 'nube', 'agua', 'orquidea', 'laguna', 'profunda', 'ciruela']) },
+      components: { input: PaletteInput },
+      validation: (r) =>
+        r.custom((border, ctx) => {
+          const fill = (ctx.document as { orbColor?: string } | undefined)?.orbColor;
+          return border && fill && border === fill
+            ? 'Es el mismo color que el relleno: el borde no se va a ver.'
+            : true;
+        }).warning(),
     }),
     {
       ...orderField,
